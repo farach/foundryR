@@ -331,6 +331,7 @@ articles:
     navbar: ~
     contents:
       - annotation-workflow
+      - documents
       - files-batches
       - embeddings
       - articles/onet2r-integration
@@ -352,6 +353,7 @@ articles:
     contents:
       - responses-api
       - api-support
+      - performance
 
   - title: Other modalities (experimental)
     navbar: ~
