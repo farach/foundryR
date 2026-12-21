@@ -52,6 +52,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
     <li><a class="dropdown-item" href="articles/annotation-workflow.html">From text to defensible estimates</a></li>
+    <li><a class="dropdown-item" href="articles/documents.html">Document results as analysis data</a></li>
     <li><a class="dropdown-item" href="articles/files-batches.html">Annotate at scale with the Batch API</a></li>
     <li><a class="dropdown-item" href="articles/embeddings.html">Embeddings for research</a></li>
     <li><a class="dropdown-item" href="articles/tidymodels.html">Embeddings in tidymodels recipes</a></li>
@@ -66,6 +67,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Reference</h6></li>
     <li><a class="dropdown-item" href="articles/responses-api.html">Responses API</a></li>
     <li><a class="dropdown-item" href="articles/api-support.html">API support matrix</a></li>
+    <li><a class="dropdown-item" href="articles/performance.html">Performance and C comparisons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Other modalities (experimental)</h6></li>
     <li><a class="dropdown-item" href="articles/audio.html">Transcribe and translate audio</a></li>
@@ -150,6 +152,7 @@
 </h2>
 <ul>
 <li>Strict JSON Schema extraction with one row per input and metadata columns for audit trails.</li>
+<li>Local import of completed Document Intelligence results, with page text, table cells, and source locations (experimental). See <a href="https://farach.github.io/foundryR/articles/documents.html">Document results as analysis data</a>.</li>
 <li>Agreement and consistency helpers for measurement workflows with human labels.</li>
 <li>Batch annotation through Azure Files and Batch APIs when you need lower-cost asynchronous runs.</li>
 <li>Embeddings and pairwise similarity for search, semantic groups, duplicate checks, and tidymodels recipes.</li>
@@ -183,6 +186,7 @@
 <code class="sourceCode R"><span><span class="fu"><a href="reference/foundry_set_token_provider.html">foundry_set_token_provider</a></span><span class="op">(</span><span class="fu"><a href="reference/foundry_token_azure_cli.html">foundry_token_azure_cli</a></span><span class="op">(</span><span class="op">)</span>, scope <span class="op">=</span> <span class="st">"resource"</span><span class="op">)</span></span></code></pre></div>
 <p>Set <code>AZURE_FOUNDRY_MODEL</code> and <code>AZURE_FOUNDRY_EMBED_MODEL</code> to your deployment names, or pass deployment names through <code>model =</code>. A deployment can be named <code>course-coder</code> even when it runs base model <code>gpt-5-nano</code>.</p>
 <p>Streaming is an intentional scope choice. foundryR focuses on reproducible, tibble-returning analytical workflows; use ellmer when an interactive streaming chat interface is the main product.</p>
+<p>Local embedding-response processing is optimized without changing its output. HTTP transfers and similarity-matrix calculations already use compiled libraries. See <a href="https://farach.github.io/foundryR/articles/performance.html">Performance and C comparisons</a> for measured improvements and why they do not guarantee C-level speed for every workload.</p>
 </div>
 <div class="section level2">
 <h2 id="when-to-use-foundryr">When to use foundryR<a class="anchor" aria-label="anchor" href="#when-to-use-foundryr"></a>

@@ -112,6 +112,17 @@ answers.
 - [`as_foundry_schema()`](https://farach.github.io/foundryR/reference/as_foundry_schema.md)
   : Convert an object to a foundryR JSON Schema
 
+## Document result import
+
+Import completed Document Intelligence REST results locally, preserving
+document identity, page spans, table-cell locations, and service
+confidence.
+
+- [`foundry_document_pages()`](https://farach.github.io/foundryR/reference/foundry_document_pages.md)
+  [`foundry_document_cells()`](https://farach.github.io/foundryR/reference/foundry_document_pages.md)
+  **\[experimental\]** : Turn Document Intelligence Results into
+  Analysis Rows
+
 ## Agents
 
 Create, list, and manage named, versioned prompt agents in Foundry Agent

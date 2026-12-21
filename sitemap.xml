@@ -5,6 +5,7 @@
 <url><loc>https://farach.github.io/foundryR/articles/api-support.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/audio.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/content-safety.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/articles/documents.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/embeddings.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/evaluation-analysis.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/evaluations.html</loc></url>
@@ -13,6 +14,7 @@
 <url><loc>https://farach.github.io/foundryR/articles/index.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/media-generation.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/onet2r-integration.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/articles/performance.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/responses-api.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/tidymodels.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/authors.html</loc></url>
@@ -51,6 +53,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/foundry_codebook.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_consistency.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_conversations.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_document_pages.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_embed.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_embed_batch.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_error_body.html</loc></url>

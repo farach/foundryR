@@ -109,6 +109,15 @@ foundry_translate_audio(
 
 ## Current omissions
 
+Document Intelligence support is limited to local import of completed
+REST results with
+[`foundry_document_pages()`](https://farach.github.io/foundryR/reference/foundry_document_pages.md)
+and
+[`foundry_document_cells()`](https://farach.github.io/foundryR/reference/foundry_document_pages.md).
+These experimental adapters do not submit analysis jobs, poll results,
+or configure a Document Intelligence endpoint. See [Document results as
+analysis data](https://farach.github.io/foundryR/articles/documents.md).
+
 The Microsoft Foundry project reference also exposes connections,
 datasets, deployments, evaluation taxonomies and rules, evaluator
 catalogs, indexes, insights, red-team schedules and runs, schedules,

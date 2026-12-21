@@ -2,6 +2,26 @@
 
 ## foundryR (development version)
 
+- [`foundry_document_pages()`](https://farach.github.io/foundryR/reference/foundry_document_pages.md)
+  and
+  [`foundry_document_cells()`](https://farach.github.io/foundryR/reference/foundry_document_pages.md)
+  import completed Azure AI Document Intelligence REST results locally.
+  These experimental adapters keep document identifiers, page or cell
+  locations, model metadata, and available service confidence. Rows
+  start as unreviewed. They do not submit or poll analysis jobs. See
+  [`vignette("documents")`](https://farach.github.io/foundryR/articles/documents.md).
+- [`foundry_embed()`](https://farach.github.io/foundryR/reference/foundry_embed.md)
+  and
+  [`foundry_embed_batch()`](https://farach.github.io/foundryR/reference/foundry_embed_batch.md)
+  match response indices once per batch and construct the output tibble
+  once, instead of repeatedly scanning the response and binding one-row
+  tibbles. Row order, errors, and row-level response metadata are
+  preserved.
+- `foundry_similarity(top_k = ...)` selects pairs before allocating the
+  output text columns, reducing local allocations. It still computes the
+  full similarity matrix. Reproducible offline benchmarks and the limits
+  of comparisons with C are described in
+  [`vignette("performance")`](https://farach.github.io/foundryR/articles/performance.md).
 - `step_foundry_embed(cache = "disk")` hashes, reads, and writes each
   distinct text only once per column per bake, then restores the
   original row order. Failed embeddings keep their row positions and are

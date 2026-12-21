@@ -6,6 +6,7 @@ articles:
   api-support: api-support.html
   audio: audio.html
   content-safety: content-safety.html
+  documents: documents.html
   embeddings: embeddings.html
   evaluation-analysis: evaluation-analysis.html
   evaluations: evaluations.html
@@ -13,9 +14,10 @@ articles:
   getting-started: getting-started.html
   media-generation: media-generation.html
   articles/onet2r-integration: onet2r-integration.html
+  performance: performance.html
   responses-api: responses-api.html
   tidymodels: tidymodels.html
-last_built: 2026-11-18T23:10Z
+last_built: 2026-12-21T18:16Z
 urls:
   reference: https://farach.github.io/foundryR/reference
   article: https://farach.github.io/foundryR/articles

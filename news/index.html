@@ -24,6 +24,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
+    <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
     <li><a class="dropdown-item" href="../articles/files-batches.html">Annotate at scale with the Batch API</a></li>
     <li><a class="dropdown-item" href="../articles/embeddings.html">Embeddings for research</a></li>
     <li><a class="dropdown-item" href="../articles/tidymodels.html">Embeddings in tidymodels recipes</a></li>
@@ -38,6 +39,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Reference</h6></li>
     <li><a class="dropdown-item" href="../articles/responses-api.html">Responses API</a></li>
     <li><a class="dropdown-item" href="../articles/api-support.html">API support matrix</a></li>
+    <li><a class="dropdown-item" href="../articles/performance.html">Performance and C comparisons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Other modalities (experimental)</h6></li>
     <li><a class="dropdown-item" href="../articles/audio.html">Transcribe and translate audio</a></li>
@@ -67,6 +69,12 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="foundryr-development-version">foundryR (development version)<a class="anchor" aria-label="anchor" href="#foundryr-development-version"></a></h2>
 <ul><li>
+<code><a href="../reference/foundry_document_pages.html">foundry_document_pages()</a></code> and <code><a href="../reference/foundry_document_pages.html">foundry_document_cells()</a></code> import completed Azure AI Document Intelligence REST results locally. These experimental adapters keep document identifiers, page or cell locations, model metadata, and available service confidence. Rows start as unreviewed. They do not submit or poll analysis jobs. See <code><a href="../articles/documents.html">vignette("documents")</a></code>.</li>
+<li>
+<code><a href="../reference/foundry_embed.html">foundry_embed()</a></code> and <code><a href="../reference/foundry_embed_batch.html">foundry_embed_batch()</a></code> match response indices once per batch and construct the output tibble once, instead of repeatedly scanning the response and binding one-row tibbles. Row order, errors, and row-level response metadata are preserved.</li>
+<li>
+<code>foundry_similarity(top_k = ...)</code> selects pairs before allocating the output text columns, reducing local allocations. It still computes the full similarity matrix. Reproducible offline benchmarks and the limits of comparisons with C are described in <code><a href="../articles/performance.html">vignette("performance")</a></code>.</li>
+<li>
 <code>step_foundry_embed(cache = "disk")</code> hashes, reads, and writes each distinct text only once per column per bake, then restores the original row order. Failed embeddings keep their row positions and are retried on later bakes.</li>
 </ul></div>
     <div class="section level2">

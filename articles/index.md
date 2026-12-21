@@ -9,6 +9,8 @@
 
 - [From text to defensible
   estimates](https://farach.github.io/foundryR/articles/annotation-workflow.md):
+- [Document results as analysis
+  data](https://farach.github.io/foundryR/articles/documents.md):
 - [Annotate at scale with the Batch
   API](https://farach.github.io/foundryR/articles/files-batches.md):
 - [Embeddings for
@@ -36,6 +38,8 @@
   search](https://farach.github.io/foundryR/articles/responses-api.md):
 - [API support
   matrix](https://farach.github.io/foundryR/articles/api-support.md):
+- [Performance and the limits of C
+  comparisons](https://farach.github.io/foundryR/articles/performance.md):
 
 ### Other modalities (experimental)
 

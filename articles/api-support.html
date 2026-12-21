@@ -47,6 +47,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
+    <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
     <li><a class="dropdown-item" href="../articles/files-batches.html">Annotate at scale with the Batch API</a></li>
     <li><a class="dropdown-item" href="../articles/embeddings.html">Embeddings for research</a></li>
     <li><a class="dropdown-item" href="../articles/tidymodels.html">Embeddings in tidymodels recipes</a></li>
@@ -61,6 +62,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Reference</h6></li>
     <li><a class="dropdown-item" href="../articles/responses-api.html">Responses API</a></li>
     <li><a class="dropdown-item" href="../articles/api-support.html">API support matrix</a></li>
+    <li><a class="dropdown-item" href="../articles/performance.html">Performance and C comparisons</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Other modalities (experimental)</h6></li>
     <li><a class="dropdown-item" href="../articles/audio.html">Transcribe and translate audio</a></li>
@@ -412,6 +414,12 @@ deployment route, and Azure <code>whisper</code> version 001 retires on
 <div class="section level2">
 <h2 id="current-omissions">Current omissions<a class="anchor" aria-label="anchor" href="#current-omissions"></a>
 </h2>
+<p>Document Intelligence support is limited to local import of completed
+REST results with <code><a href="../reference/foundry_document_pages.html">foundry_document_pages()</a></code> and
+<code><a href="../reference/foundry_document_pages.html">foundry_document_cells()</a></code>. These experimental adapters do
+not submit analysis jobs, poll results, or configure a Document
+Intelligence endpoint. See <a href="documents.html">Document results as
+analysis data</a>.</p>
 <p>The Microsoft Foundry project reference also exposes connections,
 datasets, deployments, evaluation taxonomies and rules, evaluator
 catalogs, indexes, insights, red-team schedules and runs, schedules,
