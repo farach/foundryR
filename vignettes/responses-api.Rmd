@@ -214,9 +214,43 @@ reasoned[, c(
 )]
 ```
 
-## Streaming and chat completions
+## Stream the answer and retain the final row
 
-The Azure OpenAI Responses API supports Server-Sent Events streaming, but foundryR does not implement streaming. The package focuses on reproducible, tibble-returning analytical workflows. Use ellmer when you need interactive streaming chat in R.
+A long answer can start appearing while the deployment is still generating it. Pass an event callback to receive text fragments. The callback also sees other events such as tool calls, so check the event type before printing a delta.
+
+```{r stream-text, eval = FALSE}
+answer <- foundry_response(
+  "Give one reason to pilot a survey.",
+  store = FALSE, verbosity = "low",
+  on_event = function(event) {
+    if (identical(event$type, "response.output_text.delta")) cat(event$delta)
+  }
+)
+answer[, c("status", "output_text", "total_tokens")]
+```
+
+The final service response supplies the text and usage columns. Check `status` and `incomplete_reason` before using partial output. A broken connection that delivers no final event raises an error. Use `verbosity` to control answer length on deployments that support it. You can also pass it to `foundry_extract()` with a schema.
+
+## Compact a long conversation
+
+For a long series of turns, a supporting resource deployment can compress the history in a separate billable request. Pass the full list in `output[[1]]` forward in order, including opaque items that contain no readable text. The short example below illustrates the handoff. Compaction costs more than simply repeating such a short input.
+
+```{r compact-conversation, eval = FALSE}
+compact <- foundry_response_compact(input = "We are comparing two courses.")
+items <- c(
+  compact$output[[1]],
+  list(list(role = "user", content = "What is the topic?"))
+)
+reply <- foundry_response(
+  items, store = FALSE, reasoning_effort = "minimal",
+  verbosity = "low", max_output_tokens = 512L
+)
+reply[, c("status", "output_text", "reasoning_tokens")]
+```
+
+The follow-up settings above suit GPT-5 nano. Check the reasoning modes your deployment accepts. Reasoning and visible text share the output budget.
+
+## Chat completions
 
 Use `foundry_chat()` for the established chat-completions interface and simple assistant replies. Use `foundry_response()` for response IDs, built-in tools, structured output formats, richer output items, and token accounting.
 

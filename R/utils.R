@@ -216,7 +216,7 @@ foundry_authenticate_request <- function(req,
   if (required) {
     scope <- token_scope %||% "resource"
     cli::cli_abort(c(
-      "Azure AI Foundry authentication is required.",
+      "Microsoft Foundry authentication is required.",
       "i" = "Set an API key with {.code foundry_set_key()}, set a {scope} bearer token with {.code foundry_set_token(scope = \"{scope}\")}, or configure a {scope} provider with {.code foundry_set_token_provider(..., scope = \"{scope}\")}."
     ))
   }
@@ -428,6 +428,25 @@ foundry_error_hints <- function(status, message, url, service, auth) {
 }
 
 
+# httr2 leaves JSON unencoded until transport. Copy just the changing field
+# when the request stores the original list, keeping serialization settings.
+# Fall back to the public setter if the representation changes.
+foundry_input_requests <- function(template, body, inputs) {
+  if (is.list(template$body) && identical(template$body$type, "json") &&
+      identical(template$body$data, body)) {
+    return(lapply(inputs, function(input) {
+      req <- template
+      req$body$data$input <- input
+      req
+    }))
+  }
+  lapply(inputs, function(input) {
+    body$input <- input
+    httr2::req_body_json(template, body)
+  })
+}
+
+
 #' Perform Request and Parse Response
 #'
 #' Internal function to execute a request and handle the response.
@@ -551,7 +570,7 @@ warn_if_chat_model <- function(model, calling_fn = "foundry_embed") {
       "!" = "Model {.val {model}} looks like a chat model, not an embedding model.",
       "i" = "Embedding requires a dedicated embedding model deployment (e.g., {.val text-embedding-ada-002}, {.val text-embedding-3-small}).",
       "i" = "Chat models like GPT-4, Claude, and Llama cannot generate embeddings.",
-      "i" = "Deploy an embedding model in Azure AI Foundry, then use that deployment name."
+      "i" = "Deploy an embedding model in Microsoft Foundry, then use that deployment name."
     ))
   }
 

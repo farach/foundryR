@@ -25,27 +25,27 @@ test_that("foundry_image requires non-empty prompt", {
   withr::local_envvar(
     AZURE_FOUNDRY_KEY = "test-key",
     AZURE_FOUNDRY_ENDPOINT = "https://test.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   expect_error(foundry_image(""), "cannot be empty")
-  expect_error(foundry_image("", model = "dall-e-3"), "cannot be empty")
+  expect_error(foundry_image("", model = "gpt-image-2"), "cannot be empty")
 })
 
 test_that("foundry_image requires single string prompt", {
   withr::local_envvar(
     AZURE_FOUNDRY_KEY = "test-key",
     AZURE_FOUNDRY_ENDPOINT = "https://test.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   expect_error(
-    foundry_image(c("prompt1", "prompt2"), model = "dall-e-3"),
+    foundry_image(c("prompt1", "prompt2"), model = "gpt-image-2"),
     "single"
   )
 
   expect_error(
-    foundry_image(NULL, model = "dall-e-3"),
+    foundry_image(NULL, model = "gpt-image-2"),
     "single"
   )
 })
@@ -54,19 +54,19 @@ test_that("foundry_image validates n parameter", {
   withr::local_envvar(
     AZURE_FOUNDRY_KEY = "test-key",
     AZURE_FOUNDRY_ENDPOINT = "https://test.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   expect_error(
-    foundry_image("test", model = "dall-e-3", n = 0),
+    foundry_image("test", model = "gpt-image-2", n = 0),
     "between 1 and 10"
   )
   expect_error(
-    foundry_image("test", model = "dall-e-3", n = 11),
+    foundry_image("test", model = "gpt-image-2", n = 11),
     "between 1 and 10"
   )
   expect_error(
-    foundry_image("test", model = "dall-e-3", n = -1),
+    foundry_image("test", model = "gpt-image-2", n = -1),
     "between 1 and 10"
   )
 })
@@ -75,11 +75,11 @@ test_that("foundry_image validates size parameter", {
   withr::local_envvar(
     AZURE_FOUNDRY_KEY = "test-key",
     AZURE_FOUNDRY_ENDPOINT = "https://test.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   expect_error(
-    foundry_image("test", model = "dall-e-3", size = "invalid"),
+    foundry_image("test", model = "gpt-image-2", size = "invalid"),
     "must be one of"
   )
 })
@@ -88,11 +88,11 @@ test_that("foundry_image validates quality parameter", {
   withr::local_envvar(
     AZURE_FOUNDRY_KEY = "test-key",
     AZURE_FOUNDRY_ENDPOINT = "https://test.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   expect_error(
-    foundry_image("test", model = "dall-e-3", quality = "ultra"),
+    foundry_image("test", model = "gpt-image-2", quality = "ultra"),
     "must be one of"
   )
 })
@@ -101,11 +101,11 @@ test_that("foundry_image validates style parameter", {
   withr::local_envvar(
     AZURE_FOUNDRY_KEY = "test-key",
     AZURE_FOUNDRY_ENDPOINT = "https://test.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   expect_error(
-    foundry_image("test", model = "dall-e-3", style = "artistic"),
+    foundry_image("test", model = "gpt-image-2", style = "artistic"),
     "must be one of"
   )
 })
@@ -114,11 +114,11 @@ test_that("foundry_image validates response_format parameter", {
   withr::local_envvar(
     AZURE_FOUNDRY_KEY = "test-key",
     AZURE_FOUNDRY_ENDPOINT = "https://test.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   expect_error(
-    foundry_image("test", model = "dall-e-3", response_format = "png"),
+    foundry_image("test", model = "gpt-image-2", response_format = "png"),
     "must be one of"
   )
 })
@@ -298,7 +298,7 @@ test_that("foundry_image_edit supports keyless auth from environment token", {
 
 test_that("foundry_image deployment mode omits auto quality by default", {
   setup_mock_env()
-  withr::local_envvar(AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3")
+  withr::local_envvar(AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2")
   captured <- NULL
   mock_resp <- mock_httr2_response(mock_image_response_url())
 
@@ -387,7 +387,7 @@ test_that("foundry_image returns tibble with correct structure (mocked)", {
   setup_mock_env()
   withr::local_envvar(
     AZURE_FOUNDRY_IMAGE_ENDPOINT = "https://test-image.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   mock_response <- list(
@@ -402,7 +402,7 @@ test_that("foundry_image returns tibble with correct structure (mocked)", {
 
   mock_request(mock_response)
 
-  result <- foundry_image("A sunset over mountains", model = "dall-e-3")
+  result <- foundry_image("A sunset over mountains", model = "gpt-image-2")
 
   expect_s3_class(result, "tbl_df")
   expect_equal(nrow(result), 1)
@@ -424,7 +424,7 @@ test_that("foundry_image returns correct column types (mocked)", {
   setup_mock_env()
   withr::local_envvar(
     AZURE_FOUNDRY_IMAGE_ENDPOINT = "https://test-image.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   mock_response <- list(
@@ -439,7 +439,7 @@ test_that("foundry_image returns correct column types (mocked)", {
 
   mock_request(mock_response)
 
-  result <- foundry_image("A cat", model = "dall-e-3")
+  result <- foundry_image("A cat", model = "gpt-image-2")
 
   expect_type(result$prompt, "character")
   expect_type(result$revised_prompt, "character")
@@ -451,7 +451,7 @@ test_that("foundry_image preserves original prompt", {
   setup_mock_env()
   withr::local_envvar(
     AZURE_FOUNDRY_IMAGE_ENDPOINT = "https://test-image.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   original_prompt <- "A simple blue circle on white background"
@@ -468,7 +468,7 @@ test_that("foundry_image preserves original prompt", {
 
   mock_request(mock_response)
 
-  result <- foundry_image(original_prompt, model = "dall-e-3")
+  result <- foundry_image(original_prompt, model = "gpt-image-2")
 
   expect_equal(result$prompt, original_prompt)
 })
@@ -477,7 +477,7 @@ test_that("foundry_image handles multiple images (mocked)", {
   setup_mock_env()
   withr::local_envvar(
     AZURE_FOUNDRY_IMAGE_ENDPOINT = "https://test-image.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   mock_response <- list(
@@ -500,7 +500,7 @@ test_that("foundry_image handles multiple images (mocked)", {
 
   mock_request(mock_response)
 
-  result <- foundry_image("Abstract art", model = "dall-e-3", n = 3)
+  result <- foundry_image("Abstract art", model = "gpt-image-2", n = 3)
 
   expect_equal(nrow(result), 3)
   expect_equal(result$prompt, rep("Abstract art", 3))
@@ -510,7 +510,7 @@ test_that("foundry_image handles b64_json response format (mocked)", {
   setup_mock_env()
   withr::local_envvar(
     AZURE_FOUNDRY_IMAGE_ENDPOINT = "https://test-image.openai.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3"
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2"
   )
 
   mock_response <- list(
@@ -527,7 +527,7 @@ test_that("foundry_image handles b64_json response format (mocked)", {
 
   result <- foundry_image(
     "A logo",
-    model = "dall-e-3",
+    model = "gpt-image-2",
     response_format = "b64_json"
   )
 

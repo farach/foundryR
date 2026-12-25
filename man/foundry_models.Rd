@@ -24,8 +24,10 @@ foundry_models(
 \item{api_version}{Character. Optional API version query value.}
 }
 \value{
-A tibble with model metadata and the raw model object in a
-list-column.
+A tibble with model metadata, the original \code{raw_model} list-column,
+service \code{status}, \code{lifecycle_status}, and \code{inference_retirement} in UTC.
+The latter is the resource's reported \code{deprecation.inference} value.
+Check the published Microsoft schedule too, as dates can differ.
 }
 \description{
 List the models that the Microsoft Foundry v1 data-plane API reports for
@@ -33,7 +35,7 @@ your resource, or retrieve metadata for one model. The list covers models
 the resource can use, including models you have not deployed, so it is not a
 list of your deployments. The \code{model} argument of \code{\link[=foundry_response]{foundry_response()}} and
 other v1 helpers takes a deployment name, which you choose when you deploy a
-model; see your deployments in the Foundry portal.
+model; use \code{\link[=foundry_deployments]{foundry_deployments()}} to see the names in a project.
 }
 \examples{
 \dontrun{

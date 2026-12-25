@@ -33,7 +33,10 @@ foundry_response(
   agent = NULL,
   agent_version = NULL,
   token = NULL,
-  ...
+  ...,
+  verbosity = NULL,
+  stream = FALSE,
+  on_event = NULL
 )
 }
 \arguments{
@@ -121,6 +124,16 @@ a bare name. Omit to use the latest version.}
 \item{token}{Character. Optional bearer token override for this call.}
 
 \item{...}{Additional request body parameters passed to the Responses API.}
+
+\item{verbosity}{Character. Use \code{"low"}, \code{"medium"}, or \code{"high"} on supported
+deployments. Works alongside \code{text_format}.}
+
+\item{stream}{Logical. Read server-sent events and return the final response
+tibble. A stream that ends without a final response raises an error.}
+
+\item{on_event}{Optional callback accepting one decoded event list. Passing
+a callback enables streaming. For text, look for events of type
+\code{"response.output_text.delta"} and read their \code{delta} field.}
 }
 \value{
 A one-row tibble with response metadata, generated text, parsed

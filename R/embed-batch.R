@@ -20,6 +20,10 @@
 #'   the legacy deployment-path endpoint.
 #' @param api_key Character. Optional API key override.
 #' @param api_version Character. Optional API version override.
+#' @param token Character. Optional bearer token override.
+#' @param encoding_format Character. Omit to use the service default. Request
+#'   `"base64"` to transfer binary float32 vectors on supported deployments
+#'   or `"float"` to request JSON numbers. Both return numeric vectors in R.
 #'
 #' @return A tibble with columns:
 #'   \describe{
@@ -71,7 +75,9 @@ foundry_embed_batch <- function(text,
                                  progress = getOption("foundryR.progress", interactive()),
                                  api = c("v1", "deployment"),
                                  api_key = NULL,
-                                 api_version = NULL) {
+                                 api_version = NULL,
+                                 token = NULL,
+                                 encoding_format = NULL) {
 
   # Get model/deployment
   if (is.null(model)) {
@@ -95,6 +101,9 @@ foundry_embed_batch <- function(text,
   batch_size <- as.integer(batch_size)
   max_active <- as.integer(max_active)
   api <- match.arg(api)
+  if (!is.null(encoding_format)) {
+    foundry_match_choice(encoding_format, c("float", "base64"), "encoding_format")
+  }
 
   if (batch_size < 1L) {
     cli::cli_abort("{.arg batch_size} must be at least 1.")
@@ -122,35 +131,26 @@ foundry_embed_batch <- function(text,
   invalid_idx <- which(is.na(text) | !nzchar(text))
   batches <- batch_indexed_vector(text, valid_idx, batch_size)
 
-  # Build requests for each batch
-  requests <- purrr::map(batches, function(batch_info) {
-    # Build request body - Azure OpenAI accepts array of inputs
-    body <- list(input = batch_info$values)
-    if (identical(api, "v1")) {
-    body$model <- model
-    }
-    if (!is.null(dimensions)) {
-    body$dimensions <- dimensions
-    }
-
-    if (identical(api, "v1")) {
-    foundry_build_v1_request(
-      path = "embeddings",
-      body = body,
-      api_key = api_key,
-      api_version = api_version
-    )
+  # Reuse authentication and retry policies across a batch group.
+  requests <- list()
+  if (length(batches)) {
+    body <- list(input = NULL)
+    if (identical(api, "v1")) body$model <- model
+    if (!is.null(dimensions)) body$dimensions <- dimensions
+    if (!is.null(encoding_format)) body$encoding_format <- encoding_format
+    template <- if (identical(api, "v1")) {
+      foundry_build_v1_request(
+        "embeddings", body = body, api_key = api_key, token = token, api_version = api_version
+      )
     } else {
-    body$model <- NULL
-    foundry_build_request(
-      deployment = model,
-      endpoint_path = "embeddings",
-      body = body,
-      api_key = api_key,
-      api_version = api_version
-    )
+      foundry_build_request(
+        deployment = model, endpoint_path = "embeddings", body = body,
+        api_key = api_key, token = token, api_version = api_version
+      )
     }
-  })
+    inputs <- lapply(batches, function(batch) unname(batch$values))
+    requests <- foundry_input_requests(template, body, inputs)
+  }
 
   # Perform all requests, capturing per-request errors (see
   # foundry_req_perform_many for the parallel/sequential switch).
@@ -212,12 +212,14 @@ foundry_embed_batch <- function(text,
     }, numeric(1), USE.NAMES = FALSE)
     matches <- match(seq_along(indices) - 1L, response_indices)
     entries <- emb_data[matches]
-    vectors <- lapply(entries, function(entry) unlist(entry$embedding))
+    vectors <- lapply(entries, function(entry) foundry_decode_embedding(entry$embedding))
     missing <- is.na(matches)
+    invalid <- !missing & lengths(vectors) == 0L
     embeddings[indices] <- vectors
     n_dims[indices] <- lengths(vectors)
-    n_dims[indices[missing]] <- NA_integer_
-    errors[indices] <- missing
+    n_dims[indices[missing | invalid]] <- NA_integer_
+    errors[indices] <- missing | invalid
+    error_msg[indices[invalid]] <- "Invalid embedding in response"
     error_msg[indices[missing]] <- "Embedding not found in response"
     raw_response[indices] <- lapply(entries, foundry_embedding_row_response, result = result)
   }
@@ -239,6 +241,25 @@ foundry_embed_batch <- function(text,
     .error_msg = error_msg,
     raw_response = raw_response
   )
+}
+
+
+foundry_decode_embedding <- function(value) {
+  if (!is.character(value)) {
+    vector <- unlist(value, use.names = FALSE)
+    if (!is.numeric(vector) || !length(vector) || any(!is.finite(vector))) return(NULL)
+    return(vector)
+  }
+
+  # The API encodes IEEE 754 float32 values in little-endian order.
+  if (length(value) != 1L || is.na(value) || !nzchar(value) ||
+      nchar(value, type = "bytes") %% 4L != 0L ||
+      !grepl("^[A-Za-z0-9+/]+={0,2}$", value, perl = TRUE)) return(NULL)
+  bytes <- tryCatch(jsonlite::base64_dec(value), error = function(e) NULL)
+  if (!length(bytes) || length(bytes) %% 4L != 0L) return(NULL)
+  vector <- readBin(bytes, numeric(), n = length(bytes) %/% 4L, size = 4L, endian = "little")
+  if (any(!is.finite(vector))) return(NULL)
+  vector
 }
 
 

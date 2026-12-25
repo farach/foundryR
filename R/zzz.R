@@ -1,7 +1,7 @@
 .onAttach <- function(libname, pkgname) {
   packageStartupMessage(
     "\n",
-    "foundryR - Tidy Azure AI Foundry workflows\n",
+    "foundryR - Tidy Microsoft Foundry workflows\n",
     "==========================================\n",
     "* Check your setup:
   foundry_check_setup()\n",

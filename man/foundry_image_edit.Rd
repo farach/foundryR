@@ -16,7 +16,9 @@ foundry_image_edit(
   background = NULL,
   api_key = NULL,
   token = NULL,
-  api_version = "preview"
+  api_version = "preview",
+  output_compression = NULL,
+  input_fidelity = NULL
 )
 }
 \arguments{
@@ -30,9 +32,15 @@ foundry_image_edit(
 
 \item{n}{Integer. Number of images to generate.}
 
-\item{size}{Character. Output image size.}
+\item{size}{Character. Use \code{"auto"} or a size such as \code{"1024x1024"}.
+GPT-Image-2 and GPT-Image-2.5 support custom sizes such as \code{"1536x864"}.
+Each edge must be a multiple of 16 up to 3,840 pixels. The longer edge
+can be at most three times the shorter. Total area must be between
+655,360 and 8,294,400 pixels, inclusive.}
 
-\item{quality}{Character. Optional quality value.}
+\item{quality}{Character. Use \code{"auto"}, \code{"low"}, \code{"medium"}, or \code{"high"}.
+GPT-Image-2.5 also supports \code{"xhigh"} and \code{"max"}. Legacy deployments
+used \code{"standard"} and \code{"hd"}.}
 
 \item{output_format}{Character. Optional output format, such as \code{"png"},
 \code{"jpeg"}, or \code{"webp"}.}
@@ -44,6 +52,12 @@ foundry_image_edit(
 \item{token}{Character. Optional bearer token override.}
 
 \item{api_version}{Character. Optional API version. Defaults to \code{"preview"}.}
+
+\item{output_compression}{Integer. Optional v1 compression level from 0 to
+100 for \code{"jpeg"} or \code{"webp"} output.}
+
+\item{input_fidelity}{Character. Optional \code{"high"} or \code{"low"} on supporting
+deployments such as GPT-Image-1.5. Omit for GPT-Image-2.}
 }
 \value{
 A tibble with edited image data and metadata.

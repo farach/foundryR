@@ -13,7 +13,9 @@ foundry_embed_batch(
   progress = getOption("foundryR.progress", interactive()),
   api = c("v1", "deployment"),
   api_key = NULL,
-  api_version = NULL
+  api_version = NULL,
+  token = NULL,
+  encoding_format = NULL
 )
 }
 \arguments{
@@ -40,6 +42,12 @@ the legacy deployment-path endpoint.}
 \item{api_key}{Character. Optional API key override.}
 
 \item{api_version}{Character. Optional API version override.}
+
+\item{token}{Character. Optional bearer token override.}
+
+\item{encoding_format}{Character. Omit to use the service default. Request
+\code{"base64"} to transfer binary float32 vectors on supported deployments
+or \code{"float"} to request JSON numbers. Both return numeric vectors in R.}
 }
 \value{
 A tibble with columns:

@@ -387,7 +387,7 @@ setup_image_env <- function(env = parent.frame()) {
     AZURE_FOUNDRY_TOKEN = "",
     AZURE_OPENAI_TOKEN = "",
     AZURE_FOUNDRY_IMAGE_ENDPOINT = "https://test-image.cognitiveservices.azure.com",
-    AZURE_FOUNDRY_IMAGE_MODEL = "dall-e-3",
+    AZURE_FOUNDRY_IMAGE_MODEL = "gpt-image-2",
     .local_envir = env
   )
 }

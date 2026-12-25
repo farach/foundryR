@@ -1,4 +1,11 @@
-# foundryR (development version)
+# foundryR 1.1.0
+
+- `foundry_deployments()` lists project deployments, filters by model, publisher or type, and retrieves one deployment by name. `foundry_models()` now includes status, lifecycle stage and the resource's reported inference retirement date.
+- `foundry_response()` can stream events to an `on_event` callback while returning the final response and token counts as a tibble. `foundry_response_compact()` returns the conversation items to send on the next turn. Both `foundry_response()` and `foundry_extract()` accept `verbosity` alongside a structured output format.
+- `foundry_extract()` routes `project_endpoint` to the project instead of passing it in the JSON body. Parallel extraction and embedding requests now resolve credentials once per call. Extraction avoids constructing citation and tool tables that it never returns.
+- `foundry_embed()` and `foundry_embed_batch()` accept `token` and `encoding_format`. On supporting deployments, `"base64"` transfers binary float32 vectors. The output remains a list of numeric vectors. Batch results also decode base64 embeddings.
+- `foundry_image()` and `foundry_image_edit()` accept custom GPT-Image-2 resolutions and GPT-Image-2.5 quality levels `"xhigh"` and `"max"`. Edits also accept `output_compression` and `input_fidelity` on supporting deployments. The client validates sizes before sending either request.
+- Setup and authentication messages use Microsoft Foundry terminology. The audio documentation reflects the updated retirement date for Whisper 001.
 
 - `foundry_document_pages()` and `foundry_document_cells()` import completed Azure AI Document Intelligence REST results locally. These experimental adapters keep document identifiers, page or cell locations, model metadata, and available service confidence. Rows start as unreviewed. They do not submit or poll analysis jobs. See `vignette("documents")`.
 - `foundry_embed()` and `foundry_embed_batch()` match response indices once per batch and construct the output tibble once, instead of repeatedly scanning the response and binding one-row tibbles. Row order, errors, and row-level response metadata are preserved.

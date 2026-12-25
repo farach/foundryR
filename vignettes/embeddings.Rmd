@@ -67,6 +67,21 @@ compact <- foundry_embed(
 compact[, c("text", "n_dims")]
 ```
 
+## Reduce transfer size
+
+An embedding with 1,536 coordinates can take longer to decode from JSON than a short answer. On deployments supporting binary transfer, request base64 and let foundryR decode each vector. The `embedding` column still holds numeric vectors. Float32 transport can change the last few digits compared with decimal JSON.
+
+```{r encoded-vectors, eval = FALSE}
+vectors <- foundry_embed_batch(
+  c("geometry", "poetry", "trigonometry"),
+  dimensions = 256, batch_size = 2L, encoding_format = "base64"
+)
+stopifnot(!any(vectors$.error), all(vectors$n_dims == 256L))
+foundry_similarity(vectors, top_k = 1)
+```
+
+Omit `encoding_format` for the service default. Use `"float"` to request JSON numbers explicitly.
+
 ## Compare same-source and cross-source pairs
 
 `foundry_similarity()` computes pairwise cosine similarity for a tibble with an `embedding` list-column. The next example mixes two Austen-style lines with two finance sentences, so the useful check is whether same-source pairs score above cross-source pairs.

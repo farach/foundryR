@@ -145,6 +145,7 @@ reference:
       - foundry_response
       - foundry_agent
       - foundry_tool
+      - foundry_response_compact
       - foundry_response_retrieve
       - foundry_response_delete
       - foundry_response_cancel
@@ -315,11 +316,11 @@ reference:
 
   - title: Model discovery
     desc: >
-      List the models available to your Microsoft Foundry or Azure OpenAI
-      resource. Deployments, which you name when you deploy a model, are listed
-      in the Foundry portal.
+      Look up model availability and retirement dates on the resource,
+      then find deployment names and versions in your project.
     contents:
       - foundry_models
+      - foundry_deployments
 
 articles:
   - title: Get started

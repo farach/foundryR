@@ -60,6 +60,13 @@
 #' @param agent_version Character. Optional agent version to pin when `agent` is
 #'   a bare name. Omit to use the latest version.
 #' @param token Character. Optional bearer token override for this call.
+#' @param verbosity Character. Use `"low"`, `"medium"`, or `"high"` on supported
+#'   deployments. Works alongside `text_format`.
+#' @param stream Logical. Read server-sent events and return the final response
+#'   tibble. A stream that ends without a final response raises an error.
+#' @param on_event Optional callback accepting one decoded event list. Passing
+#'   a callback enables streaming. For text, look for events of type
+#'   `"response.output_text.delta"` and read their `delta` field.
 #' @param ... Additional request body parameters passed to the Responses API.
 #'
 #' @return A one-row tibble with response metadata, generated text, parsed
@@ -131,7 +138,10 @@ foundry_response <- function(input,
                              agent = NULL,
                              agent_version = NULL,
                              token = NULL,
-                             ...) {
+                             ...,
+                             verbosity = NULL,
+                             stream = FALSE,
+                             on_event = NULL) {
 
   input <- foundry_validate_response_input(input)
 
@@ -250,6 +260,17 @@ foundry_response <- function(input,
     }
   }
 
+  if (!is.null(verbosity)) {
+    foundry_match_choice(verbosity, c("low", "medium", "high"), "verbosity")
+    body$text$verbosity <- verbosity
+  }
+  foundry_check_logical_scalar(stream, "stream")
+  if (!is.null(on_event) && !is.function(on_event)) {
+    cli::cli_abort("{.arg on_event} must be a function.")
+  }
+  streaming <- stream || !is.null(on_event)
+  if (streaming) body$stream <- TRUE
+
   route <- foundry_resolve_route(
     "responses",
     endpoint = endpoint,
@@ -266,7 +287,11 @@ foundry_response <- function(input,
     route = route
   )
 
-  result <- foundry_perform(req)
+  result <- if (streaming) {
+    foundry_stream_response(req, on_event)
+  } else {
+    foundry_perform(req)
+  }
   foundry_parse_response(result, parse_json = parse_json)
 }
 
@@ -671,7 +696,10 @@ foundry_build_response_lifecycle_request <- function(path,
 #' @param api_key Character. Optional API key override.
 #' @param endpoint Character. Optional endpoint override.
 #' @param token Character. Optional bearer token override for these calls.
-#' @param ... Additional parameters passed to `foundry_response()`.
+#' @param project_endpoint Character. Select a project endpoint for extraction.
+#' @param verbosity Character. Optional response verbosity as in [foundry_response()].
+#' @param ... Additional named Responses API body fields, such as
+#'   `reasoning = list(effort = "low")`. Streaming is unavailable for extraction.
 #'
 #' @return A tibble with one row per input text. Metadata columns are prefixed
 #'   with `.`, followed by extracted schema fields when `flatten = TRUE`.
@@ -715,7 +743,9 @@ foundry_extract <- function(text,
                             api_key = NULL,
                             endpoint = NULL,
                             token = NULL,
-                            ...) {
+                            ...,
+                            project_endpoint = NULL,
+                            verbosity = NULL) {
 
   if (is.data.frame(text) && is.character(schema) && length(schema) == 1L &&
       is.list(instructions)) {
@@ -826,27 +856,32 @@ foundry_extract <- function(text,
   }
 
   dots <- list(...)
-  route <- foundry_resolve_route("responses", endpoint = endpoint)
-  requests <- purrr::map(valid_idx, function(i) {
-    body <- list(
-      model = model,
-      input = text_values[i],
-      instructions = instructions,
-      text = list(format = text_format),
-      store = store
+  if (length(dots) && (is.null(names(dots)) || any(!nzchar(names(dots))))) {
+    cli::cli_abort("Additional body parameters in {.arg ...} must be named.")
+  }
+  if (isTRUE(dots[["stream"]]) || !is.null(dots[["on_event"]])) {
+    cli::cli_abort("Use {.fn foundry_response} for streaming.")
+  }
+  body <- list(
+    model = model, input = NULL, instructions = instructions,
+    text = list(format = text_format), store = store
+  )
+  for (nm in names(dots)) body[[nm]] <- dots[[nm]]
+  if (!is.null(verbosity)) {
+    foundry_match_choice(verbosity, c("low", "medium", "high"), "verbosity")
+    body$text$verbosity <- verbosity
+  }
+
+  # Resolve the route and credentials once for the parallel group. Each
+  # request has a separate JSON body. No credentials persist across calls.
+  requests <- list()
+  if (length(valid_idx)) {
+    template <- foundry_build_routed_request(
+      "responses", path = "responses", body = body, api_key = api_key, token = token,
+      endpoint = endpoint, project_endpoint = project_endpoint
     )
-    for (nm in names(dots)) {
-      body[[nm]] <- dots[[nm]]
-    }
-    foundry_build_routed_request(
-      "responses",
-      path = "responses",
-      body = body,
-      api_key = api_key,
-      token = token,
-      route = route
-    )
-  })
+    requests <- foundry_input_requests(template, body, as.list(unname(text_values[valid_idx])))
+  }
 
   responses <- foundry_req_perform_many(
     requests,
@@ -948,7 +983,19 @@ foundry_extract_parse_parallel_response <- function(resp,
     ))
   }
 
-  response <- foundry_parse_response(result, parse_json = TRUE)
+  # Skip citation, tool and usage tibbles that extraction never returns.
+  output <- foundry_response_output_text(result)
+  parsed <- if (!is.na(output) && nzchar(output)) {
+    foundry_parse_json_output(output)
+  } else {
+    list(value = NULL, error = NA_character_)
+  }
+  response <- list(
+    structured = list(parsed$value), structured_error = parsed$error,
+    status = result$status %||% NA_character_,
+    refusal = foundry_response_refusal(result),
+    incomplete_reason = result$incomplete_details$reason %||% NA_character_
+  )
   problem <- foundry_extract_problem(response)
   if (!is.na(problem)) {
     return(foundry_extract_error_row(
@@ -957,19 +1004,19 @@ foundry_extract_parse_parallel_response <- function(resp,
       response$status,
       problem,
       flatten = flatten,
-      raw_response = response$raw_response[[1]]
+      raw_response = result
     ))
   }
 
   base <- tibble::tibble(
     .input_idx = i,
     .input_text = input_text,
-    .response_id = response$response_id,
+    .response_id = result$id %||% NA_character_,
     .status = response$status,
-    .output_text = response$output_text,
+    .output_text = output,
     .error = FALSE,
     .error_msg = NA_character_,
-    raw_response = response$raw_response
+    raw_response = list(result)
   )
 
   data <- response$structured[[1]]
@@ -1429,7 +1476,7 @@ foundry_preserve_schema_arrays <- function(x, name = NULL) {
 
 
 foundry_response_output_text <- function(result) {
-  output <- result$output %||% list()
+  output <- result[["output"]] %||% list()
   text_parts <- character()
 
   for (item in output) {
@@ -1452,7 +1499,7 @@ foundry_response_output_text <- function(result) {
 
 
 foundry_response_refusal <- function(result) {
-  output <- result$output %||% list()
+  output <- result[["output"]] %||% list()
   refusals <- character()
 
   for (item in output) {
@@ -1471,7 +1518,7 @@ foundry_response_refusal <- function(result) {
 
 
 foundry_response_citations <- function(result) {
-  output <- result$output %||% list()
+  output <- result[["output"]] %||% list()
   rows <- list()
 
   for (item in output) {
@@ -1506,7 +1553,7 @@ foundry_response_citations <- function(result) {
 
 
 foundry_response_tool_calls <- function(result) {
-  output <- result$output %||% list()
+  output <- result[["output"]] %||% list()
   rows <- list()
 
   for (item in output) {
@@ -1548,7 +1595,7 @@ foundry_response_tool_calls <- function(result) {
 foundry_parse_json_output <- function(output_text) {
   tryCatch(
     list(
-      value = jsonlite::fromJSON(output_text, simplifyVector = FALSE),
+      value = jsonlite::parse_json(output_text, simplifyVector = FALSE),
       error = NA_character_
     ),
     error = function(e) {

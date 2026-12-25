@@ -88,11 +88,20 @@ The `model =` argument takes a deployment name, not a base model name. For examp
 foundry_response("Code this comment.", model = "course-coder")
 ```
 
-`foundry_models()` lists models available to the resource. It does not list the deployments you created in the Foundry portal.
+With a project endpoint configured, list the deployments first. Several names can point to the same model. Look at the version and SKU before choosing a deployment for interactive work or batch jobs.
+
+```{r list-deployments, eval = FALSE}
+deployed <- foundry_deployments()
+deployed[, c("name", "model_name", "model_version", "sku")]
+foundry_deployments(model_name = "text-embedding-3-small")
+```
+
+The resource catalog also includes models you have never deployed. A missing retirement date means the response omitted it. Before planning a migration, compare the resource date with Microsoft's [retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule) for your version and deployment type.
 
 ```{r list-models, eval = FALSE}
 models <- foundry_models()
-models[, c("id", "owned_by")]
+models[order(models$inference_retirement),
+       c("id", "lifecycle_status", "inference_retirement")] |> head()
 ```
 
 ## Get a first response

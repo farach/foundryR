@@ -34,6 +34,7 @@ check_examples <- function(package_dir, report) {
   }
   testthat::local_mocked_bindings(
     req_perform = live_request,
+    req_perform_connection = live_request,
     req_perform_parallel = live_request,
     .package = "httr2"
   )

@@ -874,7 +874,7 @@ foundry_parse_batch_body <- function(body, endpoint, parse_json = TRUE) {
   if (grepl("embeddings", endpoint, fixed = TRUE)) {
     data <- body$data %||% list()
     first <- if (length(data) == 0L) list() else data[[1]]
-    embedding <- unlist(first$embedding %||% list(), use.names = FALSE)
+    embedding <- foundry_decode_embedding(first$embedding)
     return(tibble::tibble(
       embedding = list(embedding),
       n_dims = length(embedding),

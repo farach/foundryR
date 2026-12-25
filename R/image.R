@@ -167,17 +167,14 @@ foundry_get_image_key <- function(key = NULL, required = FALSE) {
 #'   GPT-image-series deployment. Defaults to the environment variable
 #'   `AZURE_FOUNDRY_IMAGE_MODEL`.
 #' @param n Integer. Number of images to generate (1-10). Default: 1.
-#' @param size Character. The size of the generated image(s).
-#'   This version of foundryR accepts `"auto"`, `"1024x1024"`, `"1536x1024"`,
-#'   and `"1024x1536"` for GPT-image models. GPT-Image-2 and GPT-Image-2.5
-#'   support custom dimensions in the service, but this version validates only
-#'   these fixed sizes. Older `"256x256"`, `"512x512"`, `"1792x1024"`, and
-#'   `"1024x1792"` sizes applied to retired DALL-E models.
-#' @param quality Character. The quality of the image. GPT-image models support
-#'   `"auto"`, `"low"`, `"medium"`, and `"high"`. `"standard"` and `"hd"`
-#'   applied to retired DALL-E 3 deployments. GPT-Image-2.5 also supports
-#'   `"xhigh"` and `"max"` in the service, but this version of foundryR does
-#'   not yet accept those values.
+#' @param size Character. Use `"auto"` or a size such as `"1024x1024"`.
+#'   GPT-Image-2 and GPT-Image-2.5 support custom sizes such as `"1536x864"`.
+#'   Each edge must be a multiple of 16 up to 3,840 pixels. The longer edge
+#'   can be at most three times the shorter. Total area must be between
+#'   655,360 and 8,294,400 pixels, inclusive.
+#' @param quality Character. Use `"auto"`, `"low"`, `"medium"`, or `"high"`.
+#'   GPT-Image-2.5 also supports `"xhigh"` and `"max"`. Legacy deployments
+#'   used `"standard"` and `"hd"`.
 #' @param style Character. Optional DALL-E style, `"vivid"` or `"natural"`.
 #'   DALL-E models were retired by Azure on March 4, 2026; this argument is
 #'   kept for compatibility with legacy deployments.
@@ -218,13 +215,10 @@ foundry_get_image_key <- function(key = NULL, required = FALSE) {
 #' images. Azure retired DALL-E 3 on March 4, 2026; see
 #' <https://learn.microsoft.com/azure/foundry/openai/how-to/dall-e>.
 #'
-#' **Size Availability**:
-#' - GPT-image models in this version of foundryR: auto, 1024x1024, 1536x1024,
-#'   1024x1536.
-#' - GPT-Image-2 and GPT-Image-2.5 support custom dimensions in the service,
-#'   but this version validates only the fixed sizes above.
-#' - Retired DALL-E models used older sizes such as 256x256, 512x512,
-#'   1792x1024, and 1024x1792.
+#' Deployment names are user-defined. The client checks dimensions and
+#' option values without guessing the underlying model. The service checks
+#' whether your deployment supports the combination. Legacy sizes remain
+#' available for compatibility.
 #'
 #' GPT-image results are returned as base64 image data. Use
 #' `foundry_save_image()` to decode and write them to disk; saving base64 data
@@ -246,6 +240,7 @@ foundry_get_image_key <- function(key = NULL, required = FALSE) {
 #' result <- foundry_image(
 #'   "A futuristic cityscape",
 #'   model = "gpt-image-2",
+#'   size = "1536x864",
 #'   quality = "low",
 #'   output_format = "jpeg",
 #'   output_compression = 60
@@ -275,19 +270,10 @@ foundry_image <- function(prompt,
                           token = NULL,
                           api_version = NULL) {
 
-  # Get model/deployment
-  if (is.null(model)) {
-    model <- Sys.getenv("AZURE_FOUNDRY_IMAGE_MODEL")
-    if (model == "") {
-      cli::cli_abort(c(
-        "Image model/deployment name is required.",
-        "i" = "Specify {.arg model} or set the {.envvar AZURE_FOUNDRY_IMAGE_MODEL} environment variable."
-      ))
-    }
-  }
+  model <- foundry_resolve_image_model(model)
 
   # Validate prompt
-  if (missing(prompt) || is.null(prompt) || !is.character(prompt) || length(prompt) != 1) {
+  if (missing(prompt) || is.null(prompt) || !is.character(prompt) || length(prompt) != 1 || is.na(prompt)) {
     cli::cli_abort("{.arg prompt} must be a single non-empty character string.")
   }
 
@@ -296,10 +282,7 @@ foundry_image <- function(prompt,
   }
 
   # Validate n
-  n <- as.integer(n)
-  if (is.na(n) || n < 1 || n > 10) {
-    cli::cli_abort("{.arg n} must be an integer between 1 and 10.")
-  }
+  n <- foundry_image_integer(n, "n", 1L, 10L)
 
   api <- match.arg(api)
   foundry_validate_image_options(
@@ -324,12 +307,9 @@ foundry_image <- function(prompt,
   if (!is.null(response_format)) body$response_format <- response_format
   if (!is.null(output_format)) body$output_format <- output_format
   if (!is.null(output_compression)) {
-    output_compression <- as.integer(output_compression)
-    if (is.na(output_compression) || output_compression < 0L ||
-        output_compression > 100L) {
-      cli::cli_abort("{.arg output_compression} must be between 0 and 100.")
-    }
-    body$output_compression <- output_compression
+    body$output_compression <- foundry_image_integer(
+      output_compression, "output_compression", 0L, 100L
+    )
   }
   if (!is.null(background)) body$background <- background
   if (!is.null(moderation)) body$moderation <- moderation
@@ -426,8 +406,9 @@ foundry_parse_image_response <- function(result,
 #' @param model Character. Image model deployment name.
 #' @param mask Character. Optional local mask image path.
 #' @param n Integer. Number of images to generate.
-#' @param size Character. Output image size.
-#' @param quality Character. Optional quality value.
+#' @inheritParams foundry_image
+#' @param input_fidelity Character. Optional `"high"` or `"low"` on supporting
+#'   deployments such as GPT-Image-1.5. Omit for GPT-Image-2.
 #' @param output_format Character. Optional output format, such as `"png"`,
 #'   `"jpeg"`, or `"webp"`.
 #' @param background Character. Optional background mode.
@@ -455,7 +436,9 @@ foundry_image_edit <- function(image,
                                background = NULL,
                                api_key = NULL,
                                token = NULL,
-                               api_version = "preview") {
+                               api_version = "preview",
+                               output_compression = NULL,
+                               input_fidelity = NULL) {
   if (!is.character(image) || length(image) < 1L || anyNA(image)) {
     cli::cli_abort("{.arg image} must be one or more local image paths.")
   }
@@ -465,9 +448,15 @@ foundry_image_edit <- function(image,
   }
   foundry_check_character_scalar(prompt, "prompt")
   model <- foundry_resolve_image_model(model)
-  n <- as.integer(n)
-  if (is.na(n) || n < 1L || n > 10L) {
-    cli::cli_abort("{.arg n} must be an integer between 1 and 10.")
+  n <- foundry_image_integer(n, "n", 1L, 10L)
+  foundry_validate_image_options(size, quality, NULL, NULL, output_format, background, NULL)
+  if (!is.null(input_fidelity)) {
+    foundry_match_choice(input_fidelity, c("low", "high"), "input_fidelity")
+  }
+  if (!is.null(output_compression)) {
+    output_compression <- foundry_image_integer(
+      output_compression, "output_compression", 0L, 100L
+    )
   }
   if (!is.null(mask) && !file.exists(mask)) {
     cli::cli_abort("Mask file does not exist: {.file {mask}}.")
@@ -497,6 +486,10 @@ foundry_image_edit <- function(image,
     names(image_parts) <- rep("image[]", length(image_parts))
     multipart <- c(multipart, image_parts)
   }
+  if (!is.null(input_fidelity)) multipart$input_fidelity <- input_fidelity
+  if (!is.null(output_compression)) {
+    multipart$output_compression <- as.character(output_compression)
+  }
   if (!is.null(mask)) multipart$mask <- curl::form_file(mask)
   if (!is.null(quality)) multipart$quality <- quality
   if (!is.null(output_format)) multipart$output_format <- output_format
@@ -508,6 +501,15 @@ foundry_image_edit <- function(image,
 }
 
 
+foundry_image_integer <- function(value, arg, min, max) {
+  if (!is.numeric(value) || length(value) != 1L || !is.finite(value) ||
+      value < min || value > max || value != trunc(value)) {
+    cli::cli_abort("{.arg {arg}} must be an integer between {min} and {max}.")
+  }
+  as.integer(value)
+}
+
+
 foundry_validate_image_options <- function(size,
                                            quality,
                                            style,
@@ -515,13 +517,24 @@ foundry_validate_image_options <- function(size,
                                            output_format,
                                            background,
                                            moderation) {
-  foundry_match_choice(size, c(
-    "auto", "1024x1024", "1536x1024", "1024x1536", "256x256",
-    "512x512", "1792x1024", "1024x1792"
-  ), "size")
+  foundry_check_character_scalar(size, "size")
+  if (!size %in% c("auto", "256x256", "512x512")) {
+    if (!grepl("^[1-9][0-9]{0,3}x[1-9][0-9]{0,3}$", size)) {
+      cli::cli_abort("{.arg size} must be one of the supported sizes or a WIDTHxHEIGHT string.")
+    }
+    edges <- as.integer(strsplit(size, "x", fixed = TRUE)[[1L]])
+    if (any(edges %% 16L != 0L) || max(edges) > 3840L ||
+        max(edges) > 3L * min(edges) || prod(edges) < 655360 ||
+        prod(edges) > 8294400) {
+      cli::cli_abort(c(
+        "Invalid image {.arg size} {.val {size}}.",
+        "i" = "Use multiples of 16 up to 3840, at most a 3:1 ratio, and 655360 to 8294400 pixels."
+      ))
+    }
+  }
   if (!is.null(quality)) {
     foundry_match_choice(quality, c(
-      "auto", "standard", "hd", "low", "medium", "high"
+      "auto", "standard", "hd", "low", "medium", "high", "xhigh", "max"
     ), "quality")
   }
   if (!is.null(style)) foundry_match_choice(style, c("vivid", "natural"), "style")

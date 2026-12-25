@@ -74,7 +74,7 @@ foundry_get_endpoint <- function(endpoint = NULL, required = FALSE) {
 
   if (required && is.null(endpoint)) {
     cli::cli_abort(c(
-      "Azure AI Foundry endpoint is required.",
+      "Microsoft Foundry endpoint is required.",
       "i" = "Set one with {.code foundry_set_endpoint()} or set the {.envvar AZURE_FOUNDRY_ENDPOINT} environment variable."
     ))
   }
@@ -151,7 +151,7 @@ foundry_get_project_endpoint <- function(endpoint = NULL, required = FALSE) {
 
   if (required && is.null(endpoint)) {
     cli::cli_abort(c(
-      "Azure AI Foundry project endpoint is required.",
+      "Microsoft Foundry project endpoint is required.",
       "i" = "Set one with {.code foundry_set_project_endpoint()} or set the {.envvar AZURE_FOUNDRY_PROJECT_ENDPOINT} environment variable."
     ))
   }

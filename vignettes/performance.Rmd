@@ -9,13 +9,26 @@ vignette: >
 
 foundryR spends time both on local computation and waiting for Azure. Optimizing R code can reduce the first cost. It cannot remove network latency, model inference, service queues, or rate limits.
 
-## Measured local improvements
+## Request preparation and decoding in 1.1.0
 
-The development version replaces repeated embedding-index searches with one `match()` per batch and fills output columns before constructing a tibble. The old code searched the response again for every input and built a separate tibble for each row. At large batch sizes, those searches did quadratic work.
+Run `Rscript --vanilla maintainer/benchmark-1.1.R` from a Git checkout containing commit `cc954d4`. The script compares that commit with the current code, checks matching outputs and alternates run order. The table reports median elapsed milliseconds over five pairs after warm-up on Windows with R 4.6.1 on December 25, 2026.
+
+| Local workload | Before (ms) | After (ms) |
+|---|---:|---:|
+| Read 500 model records into a tibble | 728.2 | 8.4 |
+| Prepare 1,000 extraction requests | 940.1 | 7.3 |
+| Prepare and parse 200 simulated extraction results | 2,123.7 | 636.8 |
+| Decode 100 embeddings of 1,536 coordinates, JSON floats versus base64 | 414.9 | 123.7 |
+
+The first comparison checks all original columns. The second stops before transport and checks URLs, methods, headers and bodies. The third includes decoding synthetic replies and constructing the result tibble. The last compares two wire formats using values that float32 represents exactly. For other inputs the last digits may differ. These timings exclude network and inference time.
+
+## Embedding and similarity benchmarks
+
+Version 1.1.0 replaces repeated embedding-index searches with one `match()` per batch and fills output columns before constructing a tibble. The old code searched the response again for every input and built a separate tibble for each row. At large batch sizes, those searches did quadratic work.
 
 For `foundry_similarity(top_k = ...)`, sorting now happens before text columns are allocated. The returned pairs, tie order, missing scores, and label types are unchanged. The similarity matrix still requires quadratic memory, even when `top_k` is small. This is not an approximate nearest-neighbor search.
 
-These measurements were taken on November 4, 2026 with R 4.6.1 for Windows x64, default matrix products, and GCC 14.3.0. They compare this development implementation with commit `a771a0b`. Each time is the median of five runs after a warm-up. Timings are machine-specific and rounded to the timer's precision.
+These measurements were taken on November 4, 2026 with R 4.6.1 for Windows x64, default matrix products, and GCC 14.3.0. They compare the embedding changes with commit `a771a0b`. Each time is the median of five runs after a warm-up. Timings are machine-specific and rounded to the timer's precision.
 
 | Offline workload | Before | After | Allocated before | Allocated after |
 |---|---:|---:|---:|---:|

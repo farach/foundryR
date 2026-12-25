@@ -22,7 +22,7 @@ foundry_set_key <- function(key = NULL, store = FALSE) {
     if (!interactive()) {
       cli::cli_abort("API key must be provided in non-interactive sessions.")
     }
-    key <- readline(prompt = "Enter your Azure AI Foundry API key: ")
+    key <- readline(prompt = "Enter your Microsoft Foundry API key: ")
     key <- trimws(key)
   }
 
@@ -65,7 +65,7 @@ foundry_get_key <- function(key = NULL, required = FALSE) {
 
   if (required && is.null(key)) {
     cli::cli_abort(c(
-      "Azure AI Foundry API key is required.",
+      "Microsoft Foundry API key is required.",
       "i" = "Set one with {.code foundry_set_key()} or set the {.envvar AZURE_FOUNDRY_KEY} environment variable."
     ))
   }
@@ -151,7 +151,7 @@ foundry_get_token <- function(token = NULL,
 
   if (required && is.null(token)) {
     cli::cli_abort(c(
-      "Azure AI Foundry bearer token is required.",
+      "Microsoft Foundry bearer token is required.",
       "i" = "Set one with {.code foundry_set_token(scope = \"{scope}\")} or set the matching token environment variable."
     ))
   }
@@ -243,7 +243,7 @@ foundry_token_from_provider <- function(required = FALSE,
   provider <- foundry_get_token_provider(scope)
   if (is.null(provider)) {
     if (required) {
-      cli::cli_abort("No {scope} Azure AI Foundry token provider is configured.")
+      cli::cli_abort("No {scope} Microsoft Foundry token provider is configured.")
     }
     return(NULL)
   }

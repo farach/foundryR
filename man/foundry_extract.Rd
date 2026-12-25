@@ -19,7 +19,9 @@ foundry_extract(
   api_key = NULL,
   endpoint = NULL,
   token = NULL,
-  ...
+  ...,
+  project_endpoint = NULL,
+  verbosity = NULL
 )
 }
 \arguments{
@@ -59,7 +61,12 @@ extraction. Defaults to \code{getOption("foundryR.progress", interactive())}.}
 
 \item{token}{Character. Optional bearer token override for these calls.}
 
-\item{...}{Additional parameters passed to \code{foundry_response()}.}
+\item{...}{Additional named Responses API body fields, such as
+\code{reasoning = list(effort = "low")}. Streaming is unavailable for extraction.}
+
+\item{project_endpoint}{Character. Select a project endpoint for extraction.}
+
+\item{verbosity}{Character. Optional response verbosity as in \code{\link[=foundry_response]{foundry_response()}}.}
 }
 \value{
 A tibble with one row per input text. Metadata columns are prefixed
