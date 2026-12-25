@@ -53,6 +53,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/foundry_codebook.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_consistency.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_conversations.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_deployments.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_document_pages.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_embed.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_embed_batch.html</loc></url>
@@ -110,6 +111,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/foundry_req_perform_many.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_response.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_response_cancel.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_response_compact.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_response_delete.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_response_input_items.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_response_retrieve.html</loc></url>

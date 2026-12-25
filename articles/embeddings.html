@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -170,6 +170,24 @@ reduce storage and speed up comparisons, with some loss of detail.</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> It is a truth universally acknowledged, that a single man in possessio…    256</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="reduce-transfer-size">Reduce transfer size<a class="anchor" aria-label="anchor" href="#reduce-transfer-size"></a>
+</h2>
+<p>An embedding with 1,536 coordinates can take longer to decode from
+JSON than a short answer. On deployments supporting binary transfer,
+request base64 and let foundryR decode each vector. The
+<code>embedding</code> column still holds numeric vectors. Float32
+transport can change the last few digits compared with decimal JSON.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">vectors</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_embed_batch.html">foundry_embed_batch</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"geometry"</span>, <span class="st">"poetry"</span>, <span class="st">"trigonometry"</span><span class="op">)</span>,</span>
+<span>  dimensions <span class="op">=</span> <span class="fl">256</span>, batch_size <span class="op">=</span> <span class="fl">2L</span>, encoding_format <span class="op">=</span> <span class="st">"base64"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">vectors</span><span class="op">$</span><span class="va">.error</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">vectors</span><span class="op">$</span><span class="va">n_dims</span> <span class="op">==</span> <span class="fl">256L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/foundry_similarity.html">foundry_similarity</a></span><span class="op">(</span><span class="va">vectors</span>, top_k <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p>Omit <code>encoding_format</code> for the service default. Use
+<code>"float"</code> to request JSON numbers explicitly.</p>
+</div>
+<div class="section level2">
 <h2 id="compare-same-source-and-cross-source-pairs">Compare same-source and cross-source pairs<a class="anchor" aria-label="anchor" href="#compare-same-source-and-cross-source-pairs"></a>
 </h2>
 <p><code><a href="../reference/foundry_similarity.html">foundry_similarity()</a></code> computes pairwise cosine similarity
@@ -177,7 +195,7 @@ for a tibble with an <code>embedding</code> list-column. The next
 example mixes two Austen-style lines with two finance sentences, so the
 useful check is whether same-source pairs score above cross-source
 pairs.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife."</span>,</span>
 <span>  <span class="st">"Mr. Bennet was so odd a mixture of quick parts, sarcastic humour, reserve, and caprice."</span>,</span>
@@ -211,7 +229,7 @@ in one embedding tibble, compute pairwise similarities, and keep the
 rows that include the query label. This uses
 <code><a href="../reference/foundry_similarity.html">foundry_similarity()</a></code> for the cosine calculation and only a
 small amount of reshaping to return document text.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">documents</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"How to install R packages using install.packages()"</span>,</span>
 <span>  <span class="st">"Data visualization with ggplot2 in R"</span>,</span>
@@ -254,7 +272,7 @@ small amount of reshaping to return document text.</p>
 <p>Embeddings also work as features for local methods such as
 <code><a href="https://rdrr.io/r/stats/kmeans.html" class="external-link">stats::kmeans()</a></code>. The example groups a mix of programming,
 food, and sports sentences without using the topic labels.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">texts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Python is great for machine learning"</span>,</span>
 <span>  <span class="st">"R excels at statistical analysis"</span>,</span>
@@ -301,7 +319,7 @@ groups as measurements.</p>
 accepts <code>batch_size</code> and <code>max_active</code>, returns the
 same embedding list-column shape, and records row-level errors instead
 of stopping the whole job for one failed text.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">many_texts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"The login page rejects my password reset link."</span>,</span>
 <span>  <span class="st">"The invoice total does not match the purchase order."</span>,</span>

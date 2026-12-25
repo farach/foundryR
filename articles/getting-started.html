@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -184,24 +184,34 @@ model name. For example, if you deploy base model
 call:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/foundry_response.html">foundry_response</a></span><span class="op">(</span><span class="st">"Code this comment."</span>, model <span class="op">=</span> <span class="st">"course-coder"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/foundry_models.html">foundry_models()</a></code> lists models available to the resource.
-It does not list the deployments you created in the Foundry portal.</p>
+<p>With a project endpoint configured, list the deployments first.
+Several names can point to the same model. Look at the version and SKU
+before choosing a deployment for interactive work or batch jobs.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">deployed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_deployments.html">foundry_deployments</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">deployed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"model_name"</span>, <span class="st">"model_version"</span>, <span class="st">"sku"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="../reference/foundry_deployments.html">foundry_deployments</a></span><span class="op">(</span>model_name <span class="op">=</span> <span class="st">"text-embedding-3-small"</span><span class="op">)</span></span></code></pre></div>
+<p>The resource catalog also includes models you have never deployed. A
+missing retirement date means the response omitted it. Before planning a
+migration, compare the resource date with Microsoft’s <a href="https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule" class="external-link">retirement
+schedule</a> for your version and deployment type.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_models.html">foundry_models</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">models</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"owned_by"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<span><span class="va">models</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">models</span><span class="op">$</span><span class="va">inference_retirement</span><span class="op">)</span>,</span>
+<span>       <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"lifecycle_status"</span>, <span class="st">"inference_retirement"</span><span class="op">)</span><span class="op">]</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="get-a-first-response">Get a first response<a class="anchor" aria-label="anchor" href="#get-a-first-response"></a>
 </h2>
 <p>The Responses API returns a tibble. Print the answer column when you
 want the text a reader or analyst will see:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">response</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_response.html">foundry_response</a></span><span class="op">(</span><span class="st">"Answer in one sentence: what is R?"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">response</span><span class="op">$</span><span class="va">output_text</span></span>
 <span><span class="co">#&gt; [1] "R is a free, open-source programming language and environment for statistical computing and graphics."</span></span></code></pre></div>
 <p>Token columns support cost checks and audit logs.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">response</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"input_tokens"</span>,</span>
 <span>  <span class="st">"output_tokens"</span>,</span>
@@ -224,7 +234,7 @@ output-token cost even though they are not visible in
 <p>Use structured extraction when free text needs to become analysis
 columns. This small schema codes course comments into sentiment and one
 short issue label:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">schema</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_schema.html">foundry_schema</a></span><span class="op">(</span></span>
 <span>  sentiment <span class="op">=</span> <span class="fu"><a href="../reference/schema_constructors.html">schema_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"positive"</span>, <span class="st">"negative"</span>, <span class="st">"mixed"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  issue <span class="op">=</span> <span class="fu"><a href="../reference/schema_constructors.html">schema_string</a></span><span class="op">(</span><span class="st">"A short label for what the comment is about."</span><span class="op">)</span></span>
@@ -260,7 +270,7 @@ says why it failed.</p>
 </h2>
 <p>Embeddings turn text into numeric vectors. For a first check, inspect
 the dimensions and ask which pair is most similar:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">texts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"The lecture made regression much clearer."</span>,</span>
 <span>  <span class="st">"Regression finally made sense after this class."</span>,</span>

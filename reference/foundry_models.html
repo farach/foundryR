@@ -4,12 +4,12 @@ your resource, or retrieve metadata for one model. The list covers models
 the resource can use, including models you have not deployed, so it is not a
 list of your deployments. The model argument of foundry_response() and
 other v1 helpers takes a deployment name, which you choose when you deploy a
-model; see your deployments in the Foundry portal."><meta property="og:description" content="List the models that the Microsoft Foundry v1 data-plane API reports for
+model; use foundry_deployments() to see the names in a project."><meta property="og:description" content="List the models that the Microsoft Foundry v1 data-plane API reports for
 your resource, or retrieve metadata for one model. The list covers models
 the resource can use, including models you have not deployed, so it is not a
 list of your deployments. The model argument of foundry_response() and
 other v1 helpers takes a deployment name, which you choose when you deploy a
-model; see your deployments in the Foundry portal."><meta property="og:image" content="https://farach.github.io/foundryR/logo.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"></head><body>
+model; use foundry_deployments() to see the names in a project."><meta property="og:image" content="https://farach.github.io/foundryR/logo.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -17,7 +17,7 @@ model; see your deployments in the Foundry portal."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,7 @@ your resource, or retrieve metadata for one model. The list covers models
 the resource can use, including models you have not deployed, so it is not a
 list of your deployments. The <code>model</code> argument of <code><a href="foundry_response.html">foundry_response()</a></code> and
 other v1 helpers takes a deployment name, which you choose when you deploy a
-model; see your deployments in the Foundry portal.</p>
+model; use <code><a href="foundry_deployments.html">foundry_deployments()</a></code> to see the names in a project.</p>
     </div>
 
     <div class="section level2">
@@ -123,8 +123,10 @@ model; see your deployments in the Foundry portal.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A tibble with model metadata and the raw model object in a
-list-column.</p>
+    <p>A tibble with model metadata, the original <code>raw_model</code> list-column,
+service <code>status</code>, <code>lifecycle_status</code>, and <code>inference_retirement</code> in UTC.
+The latter is the resource's reported <code>deprecation.inference</code> value.
+Check the published Microsoft schedule too, as dates can differ.</p>
     </div>
 
     <div class="section level2">

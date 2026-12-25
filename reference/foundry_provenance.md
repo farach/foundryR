@@ -42,5 +42,5 @@ foundry_provenance(
 #> # A tibble: 1 × 5
 #>   model      schema_hash        package_version captured_at         metadata    
 #>   <chr>      <chr>              <chr>           <dttm>              <list>      
-#> 1 gpt-5-nano 931e4a749545c6ad5… 1.0.0.9000      2026-12-21 18:16:52 <named list>
+#> 1 gpt-5-nano 931e4a749545c6ad5… 1.1.0           2026-12-25 22:41:16 <named list>
 ```

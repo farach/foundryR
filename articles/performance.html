@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -109,10 +109,61 @@
 Optimizing R code can reduce the first cost. It cannot remove network
 latency, model inference, service queues, or rate limits.</p>
 <div class="section level2">
-<h2 id="measured-local-improvements">Measured local improvements<a class="anchor" aria-label="anchor" href="#measured-local-improvements"></a>
+<h2 id="request-preparation-and-decoding-in-1-1-0">Request preparation and decoding in 1.1.0<a class="anchor" aria-label="anchor" href="#request-preparation-and-decoding-in-1-1-0"></a>
 </h2>
-<p>The development version replaces repeated embedding-index searches
-with one <code><a href="https://rdrr.io/r/base/match.html" class="external-link">match()</a></code> per batch and fills output columns before
+<p>Run <code>Rscript --vanilla maintainer/benchmark-1.1.R</code> from a
+Git checkout containing commit <code>cc954d4</code>. The script compares
+that commit with the current code, checks matching outputs and
+alternates run order. The table reports median elapsed milliseconds over
+five pairs after warm-up on Windows with R 4.6.1 on December 25,
+2026.</p>
+<table class="table">
+<colgroup>
+<col width="27%">
+<col width="36%">
+<col width="36%">
+</colgroup>
+<thead><tr class="header">
+<th>Local workload</th>
+<th align="right">Before (ms)</th>
+<th align="right">After (ms)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Read 500 model records into a tibble</td>
+<td align="right">728.2</td>
+<td align="right">8.4</td>
+</tr>
+<tr class="even">
+<td>Prepare 1,000 extraction requests</td>
+<td align="right">940.1</td>
+<td align="right">7.3</td>
+</tr>
+<tr class="odd">
+<td>Prepare and parse 200 simulated extraction results</td>
+<td align="right">2,123.7</td>
+<td align="right">636.8</td>
+</tr>
+<tr class="even">
+<td>Decode 100 embeddings of 1,536 coordinates, JSON floats versus
+base64</td>
+<td align="right">414.9</td>
+<td align="right">123.7</td>
+</tr>
+</tbody>
+</table>
+<p>The first comparison checks all original columns. The second stops
+before transport and checks URLs, methods, headers and bodies. The third
+includes decoding synthetic replies and constructing the result tibble.
+The last compares two wire formats using values that float32 represents
+exactly. For other inputs the last digits may differ. These timings
+exclude network and inference time.</p>
+</div>
+<div class="section level2">
+<h2 id="embedding-and-similarity-benchmarks">Embedding and similarity benchmarks<a class="anchor" aria-label="anchor" href="#embedding-and-similarity-benchmarks"></a>
+</h2>
+<p>Version 1.1.0 replaces repeated embedding-index searches with one
+<code><a href="https://rdrr.io/r/base/match.html" class="external-link">match()</a></code> per batch and fills output columns before
 constructing a tibble. The old code searched the response again for
 every input and built a separate tibble for each row. At large batch
 sizes, those searches did quadratic work.</p>
@@ -122,10 +173,10 @@ missing scores, and label types are unchanged. The similarity matrix
 still requires quadratic memory, even when <code>top_k</code> is small.
 This is not an approximate nearest-neighbor search.</p>
 <p>These measurements were taken on November 4, 2026 with R 4.6.1 for
-Windows x64, default matrix products, and GCC 14.3.0. They compare this
-development implementation with commit <code>a771a0b</code>. Each time
-is the median of five runs after a warm-up. Timings are machine-specific
-and rounded to the timer’s precision.</p>
+Windows x64, default matrix products, and GCC 14.3.0. They compare the
+embedding changes with commit <code>a771a0b</code>. Each time is the
+median of five runs after a warm-up. Timings are machine-specific and
+rounded to the timer’s precision.</p>
 <table class="table">
 <colgroup>
 <col width="15%">

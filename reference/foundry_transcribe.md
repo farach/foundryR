@@ -134,7 +134,7 @@ are opt-in, preview or region-limited, and are used when
 `prompt` or `transcribe_style` are supplied.
 
 For Azure OpenAI audio, pass the deployment name explicitly in `model`.
-Azure `whisper` version `001` retires on 2026-12-15. The
+Azure `whisper` version `001` retires on 2027-02-26. The
 `gpt-4o-mini-transcribe` version `2025-12-15` is generally available
 until 2027-06-15.
 

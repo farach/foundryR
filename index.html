@@ -33,7 +33,7 @@
 
     <a class="navbar-brand me-2" href="index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -168,7 +168,7 @@
 <p>Install the released version from CRAN:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"foundryR"</span><span class="op">)</span></span></code></pre></div>
-<p>Install the development version from GitHub:</p>
+<p>For the 1.1.0 features described below, install from GitHub until CRAN carries this version:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"farach/foundryR"</span><span class="op">)</span></span></code></pre></div>
@@ -185,8 +185,37 @@
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/foundry_set_token_provider.html">foundry_set_token_provider</a></span><span class="op">(</span><span class="fu"><a href="reference/foundry_token_azure_cli.html">foundry_token_azure_cli</a></span><span class="op">(</span><span class="op">)</span>, scope <span class="op">=</span> <span class="st">"resource"</span><span class="op">)</span></span></code></pre></div>
 <p>Set <code>AZURE_FOUNDRY_MODEL</code> and <code>AZURE_FOUNDRY_EMBED_MODEL</code> to your deployment names, or pass deployment names through <code>model =</code>. A deployment can be named <code>course-coder</code> even when it runs base model <code>gpt-5-nano</code>.</p>
-<p>Streaming is an intentional scope choice. foundryR focuses on reproducible, tibble-returning analytical workflows; use ellmer when an interactive streaming chat interface is the main product.</p>
+<div class="section level3">
+<h3 id="find-a-deployment-and-stream-a-reply">Find a deployment and stream a reply<a class="anchor" aria-label="anchor" href="#find-a-deployment-and-stream-a-reply"></a>
+</h3>
+<p>With a project endpoint configured, use <code><a href="reference/foundry_deployments.html">foundry_deployments()</a></code> to find the name to pass to <code>model</code>. Check the SKU too. A batch deployment cannot serve an interactive request.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">deployed</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_deployments.html">foundry_deployments</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">deployed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"model_name"</span>, <span class="st">"model_version"</span>, <span class="st">"sku"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>This example uses your configured text deployment. The callback prints the answer as it arrives. The final tibble keeps the text and token counts for analysis.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">answer</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_response.html">foundry_response</a></span><span class="op">(</span></span>
+<span>  <span class="st">"Give one reason to pilot a survey."</span>,</span>
+<span>  store <span class="op">=</span> <span class="cn">FALSE</span>, verbosity <span class="op">=</span> <span class="st">"low"</span>,</span>
+<span>  on_event <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">event</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">event</span><span class="op">$</span><span class="va">type</span>, <span class="st">"response.output_text.delta"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="va">event</span><span class="op">$</span><span class="va">delta</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">answer</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"output_text"</span>, <span class="st">"input_tokens"</span>, <span class="st">"output_tokens"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="transfer-embeddings-as-binary-data">Transfer embeddings as binary data<a class="anchor" aria-label="anchor" href="#transfer-embeddings-as-binary-data"></a>
+</h3>
+<p>For large collections, a deployment that supports <code>encoding_format = "base64"</code> can return compact float32 vectors. The result still works with <code><a href="reference/foundry_similarity.html">foundry_similarity()</a></code>.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">vectors</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_embed_batch.html">foundry_embed_batch</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"geometry"</span>, <span class="st">"poetry"</span>, <span class="st">"trigonometry"</span><span class="op">)</span>,</span>
+<span>  dimensions <span class="op">=</span> <span class="fl">256</span>, encoding_format <span class="op">=</span> <span class="st">"base64"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/foundry_similarity.html">foundry_similarity</a></span><span class="op">(</span><span class="va">vectors</span>, top_k <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p>For other examples, see <a href="https://farach.github.io/foundryR/articles/media-generation.html">custom image sizes</a> and <a href="https://farach.github.io/foundryR/articles/responses-api.html">compacting a conversation</a>.</p>
 <p>Local embedding-response processing is optimized without changing its output. HTTP transfers and similarity-matrix calculations already use compiled libraries. See <a href="https://farach.github.io/foundryR/articles/performance.html">Performance and C comparisons</a> for measured improvements and why they do not guarantee C-level speed for every workload.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="when-to-use-foundryr">When to use foundryR<a class="anchor" aria-label="anchor" href="#when-to-use-foundryr"></a>
@@ -260,8 +289,8 @@
 <td>Yes, through <code>chat_*()</code> providers</td>
 </tr>
 <tr>
-<td>Interactive streaming chat</td>
-<td>No</td>
+<td>Streaming</td>
+<td>Responses API event callback and final tibble</td>
 <td>Yes, through streaming helpers and Chat methods</td>
 </tr>
 <tr>

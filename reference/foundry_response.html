@@ -11,7 +11,7 @@ tools such as web search, and request schema-constrained structured output."><me
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,7 +108,10 @@ tools such as web search, and request schema-constrained structured output.</p>
 <span>  agent <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  agent_version <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  token <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  <span class="va">...</span></span>
+<span>  <span class="va">...</span>,</span>
+<span>  verbosity <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  stream <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  on_event <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -255,6 +258,22 @@ a bare name. Omit to use the latest version.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional request body parameters passed to the Responses API.</p></dd>
+
+
+<dt id="arg-verbosity">verbosity<a class="anchor" aria-label="anchor" href="#arg-verbosity"></a></dt>
+<dd><p>Character. Use <code>"low"</code>, <code>"medium"</code>, or <code>"high"</code> on supported
+deployments. Works alongside <code>text_format</code>.</p></dd>
+
+
+<dt id="arg-stream">stream<a class="anchor" aria-label="anchor" href="#arg-stream"></a></dt>
+<dd><p>Logical. Read server-sent events and return the final response
+tibble. A stream that ends without a final response raises an error.</p></dd>
+
+
+<dt id="arg-on-event">on_event<a class="anchor" aria-label="anchor" href="#arg-on-event"></a></dt>
+<dd><p>Optional callback accepting one decoded event list. Passing
+a callback enables streaming. For text, look for events of type
+<code>"response.output_text.delta"</code> and read their <code>delta</code> field.</p></dd>
 
 </dl></div>
     <div class="section level2">

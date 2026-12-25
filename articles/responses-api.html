@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -383,12 +383,55 @@ hidden reasoning tokens contributed to cost.</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>           39          <span style="text-decoration: underline;">1</span>822             <span style="text-decoration: underline;">1</span>600                   0         <span style="text-decoration: underline;">1</span>861</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="streaming-and-chat-completions">Streaming and chat completions<a class="anchor" aria-label="anchor" href="#streaming-and-chat-completions"></a>
+<h2 id="stream-the-answer-and-retain-the-final-row">Stream the answer and retain the final row<a class="anchor" aria-label="anchor" href="#stream-the-answer-and-retain-the-final-row"></a>
 </h2>
-<p>The Azure OpenAI Responses API supports Server-Sent Events streaming,
-but foundryR does not implement streaming. The package focuses on
-reproducible, tibble-returning analytical workflows. Use ellmer when you
-need interactive streaming chat in R.</p>
+<p>A long answer can start appearing while the deployment is still
+generating it. Pass an event callback to receive text fragments. The
+callback also sees other events such as tool calls, so check the event
+type before printing a delta.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">answer</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_response.html">foundry_response</a></span><span class="op">(</span></span>
+<span>  <span class="st">"Give one reason to pilot a survey."</span>,</span>
+<span>  store <span class="op">=</span> <span class="cn">FALSE</span>, verbosity <span class="op">=</span> <span class="st">"low"</span>,</span>
+<span>  on_event <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">event</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">event</span><span class="op">$</span><span class="va">type</span>, <span class="st">"response.output_text.delta"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="va">event</span><span class="op">$</span><span class="va">delta</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">answer</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"status"</span>, <span class="st">"output_text"</span>, <span class="st">"total_tokens"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>The final service response supplies the text and usage columns. Check
+<code>status</code> and <code>incomplete_reason</code> before using
+partial output. A broken connection that delivers no final event raises
+an error. Use <code>verbosity</code> to control answer length on
+deployments that support it. You can also pass it to
+<code><a href="../reference/foundry_extract.html">foundry_extract()</a></code> with a schema.</p>
+</div>
+<div class="section level2">
+<h2 id="compact-a-long-conversation">Compact a long conversation<a class="anchor" aria-label="anchor" href="#compact-a-long-conversation"></a>
+</h2>
+<p>For a long series of turns, a supporting resource deployment can
+compress the history in a separate billable request. Pass the full list
+in <code>output[[1]]</code> forward in order, including opaque items
+that contain no readable text. The short example below illustrates the
+handoff. Compaction costs more than simply repeating such a short
+input.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">compact</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_response_compact.html">foundry_response_compact</a></span><span class="op">(</span>input <span class="op">=</span> <span class="st">"We are comparing two courses."</span><span class="op">)</span></span>
+<span><span class="va">items</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="va">compact</span><span class="op">$</span><span class="va">output</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>role <span class="op">=</span> <span class="st">"user"</span>, content <span class="op">=</span> <span class="st">"What is the topic?"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">reply</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_response.html">foundry_response</a></span><span class="op">(</span></span>
+<span>  <span class="va">items</span>, store <span class="op">=</span> <span class="cn">FALSE</span>, reasoning_effort <span class="op">=</span> <span class="st">"minimal"</span>,</span>
+<span>  verbosity <span class="op">=</span> <span class="st">"low"</span>, max_output_tokens <span class="op">=</span> <span class="fl">512L</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">reply</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"status"</span>, <span class="st">"output_text"</span>, <span class="st">"reasoning_tokens"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>The follow-up settings above suit GPT-5 nano. Check the reasoning
+modes your deployment accepts. Reasoning and visible text share the
+output budget.</p>
+</div>
+<div class="section level2">
+<h2 id="chat-completions">Chat completions<a class="anchor" aria-label="anchor" href="#chat-completions"></a>
+</h2>
 <p>Use <code><a href="../reference/foundry_chat.html">foundry_chat()</a></code> for the established chat-completions
 interface and simple assistant replies. Use
 <code><a href="../reference/foundry_response.html">foundry_response()</a></code> for response IDs, built-in tools,

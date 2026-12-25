@@ -6,7 +6,9 @@ models the resource can use, including models you have not deployed, so
 it is not a list of your deployments. The `model` argument of
 [`foundry_response()`](https://farach.github.io/foundryR/reference/foundry_response.md)
 and other v1 helpers takes a deployment name, which you choose when you
-deploy a model; see your deployments in the Foundry portal.
+deploy a model; use
+[`foundry_deployments()`](https://farach.github.io/foundryR/reference/foundry_deployments.md)
+to see the names in a project.
 
 ## Usage
 
@@ -44,7 +46,10 @@ foundry_models(
 
 ## Value
 
-A tibble with model metadata and the raw model object in a list-column.
+A tibble with model metadata, the original `raw_model` list-column,
+service `status`, `lifecycle_status`, and `inference_retirement` in UTC.
+The latter is the resource's reported `deprecation.inference` value.
+Check the published Microsoft schedule too, as dates can differ.
 
 ## Examples
 

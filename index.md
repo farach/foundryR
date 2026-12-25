@@ -94,7 +94,8 @@ Install the released version from CRAN:
 install.packages("foundryR")
 ```
 
-Install the development version from GitHub:
+For the 1.1.0 features described below, install from GitHub until CRAN
+carries this version:
 
 ``` r
 
@@ -125,9 +126,55 @@ deployment names, or pass deployment names through `model =`. A
 deployment can be named `course-coder` even when it runs base model
 `gpt-5-nano`.
 
-Streaming is an intentional scope choice. foundryR focuses on
-reproducible, tibble-returning analytical workflows; use ellmer when an
-interactive streaming chat interface is the main product.
+### Find a deployment and stream a reply
+
+With a project endpoint configured, use
+[`foundry_deployments()`](https://farach.github.io/foundryR/reference/foundry_deployments.md)
+to find the name to pass to `model`. Check the SKU too. A batch
+deployment cannot serve an interactive request.
+
+``` r
+
+deployed <- foundry_deployments()
+deployed[, c("name", "model_name", "model_version", "sku")]
+```
+
+This example uses your configured text deployment. The callback prints
+the answer as it arrives. The final tibble keeps the text and token
+counts for analysis.
+
+``` r
+
+answer <- foundry_response(
+  "Give one reason to pilot a survey.",
+  store = FALSE, verbosity = "low",
+  on_event = function(event) {
+    if (identical(event$type, "response.output_text.delta")) cat(event$delta)
+  }
+)
+answer[, c("output_text", "input_tokens", "output_tokens")]
+```
+
+### Transfer embeddings as binary data
+
+For large collections, a deployment that supports
+`encoding_format = "base64"` can return compact float32 vectors. The
+result still works with
+[`foundry_similarity()`](https://farach.github.io/foundryR/reference/foundry_similarity.md).
+
+``` r
+
+vectors <- foundry_embed_batch(
+  c("geometry", "poetry", "trigonometry"),
+  dimensions = 256, encoding_format = "base64"
+)
+foundry_similarity(vectors, top_k = 1)
+```
+
+For other examples, see [custom image
+sizes](https://farach.github.io/foundryR/articles/media-generation.html)
+and [compacting a
+conversation](https://farach.github.io/foundryR/articles/responses-api.html).
 
 Local embedding-response processing is optimized without changing its
 output. HTTP transfers and similarity-matrix calculations already use
@@ -156,7 +203,7 @@ evaluation helpers.
 | Azure AI Content Safety | Moderation, groundedness, shields, blocklists, image checks, and protected material | No Content Safety helpers in the reference index |
 | Foundry cloud evaluations | Model, agent, stored-response, and built-in evaluator workflows | No Microsoft Foundry evaluation helpers in the reference index |
 | Provider-portable chat | No | Yes, through `chat_*()` providers |
-| Interactive streaming chat | No | Yes, through streaming helpers and Chat methods |
+| Streaming | Responses API event callback and final tibble | Yes, through streaming helpers and Chat methods |
 | Chat-first tool calling | Basic Responses API tool loop | Yes, through chat tools |
 
 Use foundryR when the result needs to live in a data frame, use

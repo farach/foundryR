@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,15 +67,17 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="foundryr-development-version">foundryR (development version)<a class="anchor" aria-label="anchor" href="#foundryr-development-version"></a></h2>
-<ul><li>
-<code><a href="../reference/foundry_document_pages.html">foundry_document_pages()</a></code> and <code><a href="../reference/foundry_document_pages.html">foundry_document_cells()</a></code> import completed Azure AI Document Intelligence REST results locally. These experimental adapters keep document identifiers, page or cell locations, model metadata, and available service confidence. Rows start as unreviewed. They do not submit or poll analysis jobs. See <code><a href="../articles/documents.html">vignette("documents")</a></code>.</li>
-<li>
-<code><a href="../reference/foundry_embed.html">foundry_embed()</a></code> and <code><a href="../reference/foundry_embed_batch.html">foundry_embed_batch()</a></code> match response indices once per batch and construct the output tibble once, instead of repeatedly scanning the response and binding one-row tibbles. Row order, errors, and row-level response metadata are preserved.</li>
-<li>
-<code>foundry_similarity(top_k = ...)</code> selects pairs before allocating the output text columns, reducing local allocations. It still computes the full similarity matrix. Reproducible offline benchmarks and the limits of comparisons with C are described in <code><a href="../articles/performance.html">vignette("performance")</a></code>.</li>
-<li>
-<code>step_foundry_embed(cache = "disk")</code> hashes, reads, and writes each distinct text only once per column per bake, then restores the original row order. Failed embeddings keep their row positions and are retried on later bakes.</li>
+<h2 class="pkg-version" data-toc-text="1.1.0" id="foundryr-110">foundryR 1.1.0<a class="anchor" aria-label="anchor" href="#foundryr-110"></a></h2>
+<ul><li><p><code><a href="../reference/foundry_deployments.html">foundry_deployments()</a></code> lists project deployments, filters by model, publisher or type, and retrieves one deployment by name. <code><a href="../reference/foundry_models.html">foundry_models()</a></code> now includes status, lifecycle stage and the resource’s reported inference retirement date.</p></li>
+<li><p><code><a href="../reference/foundry_response.html">foundry_response()</a></code> can stream events to an <code>on_event</code> callback while returning the final response and token counts as a tibble. <code><a href="../reference/foundry_response_compact.html">foundry_response_compact()</a></code> returns the conversation items to send on the next turn. Both <code><a href="../reference/foundry_response.html">foundry_response()</a></code> and <code><a href="../reference/foundry_extract.html">foundry_extract()</a></code> accept <code>verbosity</code> alongside a structured output format.</p></li>
+<li><p><code><a href="../reference/foundry_extract.html">foundry_extract()</a></code> routes <code>project_endpoint</code> to the project instead of passing it in the JSON body. Parallel extraction and embedding requests now resolve credentials once per call. Extraction avoids constructing citation and tool tables that it never returns.</p></li>
+<li><p><code><a href="../reference/foundry_embed.html">foundry_embed()</a></code> and <code><a href="../reference/foundry_embed_batch.html">foundry_embed_batch()</a></code> accept <code>token</code> and <code>encoding_format</code>. On supporting deployments, <code>"base64"</code> transfers binary float32 vectors. The output remains a list of numeric vectors. Batch results also decode base64 embeddings.</p></li>
+<li><p><code><a href="../reference/foundry_image.html">foundry_image()</a></code> and <code><a href="../reference/foundry_image_edit.html">foundry_image_edit()</a></code> accept custom GPT-Image-2 resolutions and GPT-Image-2.5 quality levels <code>"xhigh"</code> and <code>"max"</code>. Edits also accept <code>output_compression</code> and <code>input_fidelity</code> on supporting deployments. The client validates sizes before sending either request.</p></li>
+<li><p>Setup and authentication messages use Microsoft Foundry terminology. The audio documentation reflects the updated retirement date for Whisper 001.</p></li>
+<li><p><code><a href="../reference/foundry_document_pages.html">foundry_document_pages()</a></code> and <code><a href="../reference/foundry_document_pages.html">foundry_document_cells()</a></code> import completed Azure AI Document Intelligence REST results locally. These experimental adapters keep document identifiers, page or cell locations, model metadata, and available service confidence. Rows start as unreviewed. They do not submit or poll analysis jobs. See <code><a href="../articles/documents.html">vignette("documents")</a></code>.</p></li>
+<li><p><code><a href="../reference/foundry_embed.html">foundry_embed()</a></code> and <code><a href="../reference/foundry_embed_batch.html">foundry_embed_batch()</a></code> match response indices once per batch and construct the output tibble once, instead of repeatedly scanning the response and binding one-row tibbles. Row order, errors, and row-level response metadata are preserved.</p></li>
+<li><p><code>foundry_similarity(top_k = ...)</code> selects pairs before allocating the output text columns, reducing local allocations. It still computes the full similarity matrix. Reproducible offline benchmarks and the limits of comparisons with C are described in <code><a href="../articles/performance.html">vignette("performance")</a></code>.</p></li>
+<li><p><code>step_foundry_embed(cache = "disk")</code> hashes, reads, and writes each distinct text only once per column per bake, then restores the original row order. Failed embeddings keep their row positions and are retried on later bakes.</p></li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0.0" id="foundryr-100">foundryR 1.0.0<a class="anchor" aria-label="anchor" href="#foundryr-100"></a></h2><p class="text-muted">CRAN release: 2026-10-01</p>

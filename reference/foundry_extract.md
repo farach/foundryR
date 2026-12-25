@@ -23,7 +23,9 @@ foundry_extract(
   api_key = NULL,
   endpoint = NULL,
   token = NULL,
-  ...
+  ...,
+  project_endpoint = NULL,
+  verbosity = NULL
 )
 ```
 
@@ -94,7 +96,17 @@ foundry_extract(
 
 - ...:
 
-  Additional parameters passed to
+  Additional named Responses API body fields, such as
+  `reasoning = list(effort = "low")`. Streaming is unavailable for
+  extraction.
+
+- project_endpoint:
+
+  Character. Select a project endpoint for extraction.
+
+- verbosity:
+
+  Character. Optional response verbosity as in
   [`foundry_response()`](https://farach.github.io/foundryR/reference/foundry_response.md).
 
 ## Value

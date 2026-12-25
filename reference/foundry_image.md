@@ -45,20 +45,17 @@ foundry_image(
 
 - size:
 
-  Character. The size of the generated image(s). This version of
-  foundryR accepts `"auto"`, `"1024x1024"`, `"1536x1024"`, and
-  `"1024x1536"` for GPT-image models. GPT-Image-2 and GPT-Image-2.5
-  support custom dimensions in the service, but this version validates
-  only these fixed sizes. Older `"256x256"`, `"512x512"`, `"1792x1024"`,
-  and `"1024x1792"` sizes applied to retired DALL-E models.
+  Character. Use `"auto"` or a size such as `"1024x1024"`. GPT-Image-2
+  and GPT-Image-2.5 support custom sizes such as `"1536x864"`. Each edge
+  must be a multiple of 16 up to 3,840 pixels. The longer edge can be at
+  most three times the shorter. Total area must be between 655,360 and
+  8,294,400 pixels, inclusive.
 
 - quality:
 
-  Character. The quality of the image. GPT-image models support
-  `"auto"`, `"low"`, `"medium"`, and `"high"`. `"standard"` and `"hd"`
-  applied to retired DALL-E 3 deployments. GPT-Image-2.5 also supports
-  `"xhigh"` and `"max"` in the service, but this version of foundryR
-  does not yet accept those values.
+  Character. Use `"auto"`, `"low"`, `"medium"`, or `"high"`.
+  GPT-Image-2.5 also supports `"xhigh"` and `"max"`. Legacy deployments
+  used `"standard"` and `"hd"`.
 
 - style:
 
@@ -150,16 +147,10 @@ deployment such as a GPT-image-series deployment. Chat models cannot
 generate images. Azure retired DALL-E 3 on March 4, 2026; see
 <https://learn.microsoft.com/azure/foundry/openai/how-to/dall-e>.
 
-**Size Availability**:
-
-- GPT-image models in this version of foundryR: auto, 1024x1024,
-  1536x1024, 1024x1536.
-
-- GPT-Image-2 and GPT-Image-2.5 support custom dimensions in the
-  service, but this version validates only the fixed sizes above.
-
-- Retired DALL-E models used older sizes such as 256x256, 512x512,
-  1792x1024, and 1024x1792.
+Deployment names are user-defined. The client checks dimensions and
+option values without guessing the underlying model. The service checks
+whether your deployment supports the combination. Legacy sizes remain
+available for compatibility.
 
 GPT-image results are returned as base64 image data. Use
 [`foundry_save_image()`](https://farach.github.io/foundryR/reference/foundry_save_image.md)
@@ -182,6 +173,7 @@ result$b64_json
 result <- foundry_image(
   "A futuristic cityscape",
   model = "gpt-image-2",
+  size = "1536x864",
   quality = "low",
   output_format = "jpeg",
   output_compression = 60

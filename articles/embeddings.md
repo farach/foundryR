@@ -78,6 +78,27 @@ compact[, c("text", "n_dims")]
 #> 1 It is a truth universally acknowledged, that a single man in possessio…    256
 ```
 
+## Reduce transfer size
+
+An embedding with 1,536 coordinates can take longer to decode from JSON
+than a short answer. On deployments supporting binary transfer, request
+base64 and let foundryR decode each vector. The `embedding` column still
+holds numeric vectors. Float32 transport can change the last few digits
+compared with decimal JSON.
+
+``` r
+
+vectors <- foundry_embed_batch(
+  c("geometry", "poetry", "trigonometry"),
+  dimensions = 256, batch_size = 2L, encoding_format = "base64"
+)
+stopifnot(!any(vectors$.error), all(vectors$n_dims == 256L))
+foundry_similarity(vectors, top_k = 1)
+```
+
+Omit `encoding_format` for the service default. Use `"float"` to request
+JSON numbers explicitly.
+
 ## Compare same-source and cross-source pairs
 
 [`foundry_similarity()`](https://farach.github.io/foundryR/reference/foundry_similarity.md)

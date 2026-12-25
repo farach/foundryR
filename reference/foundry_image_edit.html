@@ -11,7 +11,7 @@ a text prompt."><meta property="og:image" content="https://farach.github.io/foun
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,7 +91,9 @@ a text prompt.</p>
 <span>  background <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  api_key <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  token <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  api_version <span class="op">=</span> <span class="st">"preview"</span></span>
+<span>  api_version <span class="op">=</span> <span class="st">"preview"</span>,</span>
+<span>  output_compression <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  input_fidelity <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -120,11 +122,17 @@ a text prompt.</p>
 
 
 <dt id="arg-size">size<a class="anchor" aria-label="anchor" href="#arg-size"></a></dt>
-<dd><p>Character. Output image size.</p></dd>
+<dd><p>Character. Use <code>"auto"</code> or a size such as <code>"1024x1024"</code>.
+GPT-Image-2 and GPT-Image-2.5 support custom sizes such as <code>"1536x864"</code>.
+Each edge must be a multiple of 16 up to 3,840 pixels. The longer edge
+can be at most three times the shorter. Total area must be between
+655,360 and 8,294,400 pixels, inclusive.</p></dd>
 
 
 <dt id="arg-quality">quality<a class="anchor" aria-label="anchor" href="#arg-quality"></a></dt>
-<dd><p>Character. Optional quality value.</p></dd>
+<dd><p>Character. Use <code>"auto"</code>, <code>"low"</code>, <code>"medium"</code>, or <code>"high"</code>.
+GPT-Image-2.5 also supports <code>"xhigh"</code> and <code>"max"</code>. Legacy deployments
+used <code>"standard"</code> and <code>"hd"</code>.</p></dd>
 
 
 <dt id="arg-output-format">output_format<a class="anchor" aria-label="anchor" href="#arg-output-format"></a></dt>
@@ -146,6 +154,16 @@ a text prompt.</p>
 
 <dt id="arg-api-version">api_version<a class="anchor" aria-label="anchor" href="#arg-api-version"></a></dt>
 <dd><p>Character. Optional API version. Defaults to <code>"preview"</code>.</p></dd>
+
+
+<dt id="arg-output-compression">output_compression<a class="anchor" aria-label="anchor" href="#arg-output-compression"></a></dt>
+<dd><p>Integer. Optional v1 compression level from 0 to
+100 for <code>"jpeg"</code> or <code>"webp"</code> output.</p></dd>
+
+
+<dt id="arg-input-fidelity">input_fidelity<a class="anchor" aria-label="anchor" href="#arg-input-fidelity"></a></dt>
+<dd><p>Character. Optional <code>"high"</code> or <code>"low"</code> on supporting
+deployments such as GPT-Image-1.5. Omit for GPT-Image-2.</p></dd>
 
 </dl></div>
     <div class="section level2">

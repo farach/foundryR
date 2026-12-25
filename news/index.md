@@ -1,6 +1,48 @@
 # Changelog
 
-## foundryR (development version)
+## foundryR 1.1.0
+
+- [`foundry_deployments()`](https://farach.github.io/foundryR/reference/foundry_deployments.md)
+  lists project deployments, filters by model, publisher or type, and
+  retrieves one deployment by name.
+  [`foundry_models()`](https://farach.github.io/foundryR/reference/foundry_models.md)
+  now includes status, lifecycle stage and the resource’s reported
+  inference retirement date.
+
+- [`foundry_response()`](https://farach.github.io/foundryR/reference/foundry_response.md)
+  can stream events to an `on_event` callback while returning the final
+  response and token counts as a tibble.
+  [`foundry_response_compact()`](https://farach.github.io/foundryR/reference/foundry_response_compact.md)
+  returns the conversation items to send on the next turn. Both
+  [`foundry_response()`](https://farach.github.io/foundryR/reference/foundry_response.md)
+  and
+  [`foundry_extract()`](https://farach.github.io/foundryR/reference/foundry_extract.md)
+  accept `verbosity` alongside a structured output format.
+
+- [`foundry_extract()`](https://farach.github.io/foundryR/reference/foundry_extract.md)
+  routes `project_endpoint` to the project instead of passing it in the
+  JSON body. Parallel extraction and embedding requests now resolve
+  credentials once per call. Extraction avoids constructing citation and
+  tool tables that it never returns.
+
+- [`foundry_embed()`](https://farach.github.io/foundryR/reference/foundry_embed.md)
+  and
+  [`foundry_embed_batch()`](https://farach.github.io/foundryR/reference/foundry_embed_batch.md)
+  accept `token` and `encoding_format`. On supporting deployments,
+  `"base64"` transfers binary float32 vectors. The output remains a list
+  of numeric vectors. Batch results also decode base64 embeddings.
+
+- [`foundry_image()`](https://farach.github.io/foundryR/reference/foundry_image.md)
+  and
+  [`foundry_image_edit()`](https://farach.github.io/foundryR/reference/foundry_image_edit.md)
+  accept custom GPT-Image-2 resolutions and GPT-Image-2.5 quality levels
+  `"xhigh"` and `"max"`. Edits also accept `output_compression` and
+  `input_fidelity` on supporting deployments. The client validates sizes
+  before sending either request.
+
+- Setup and authentication messages use Microsoft Foundry terminology.
+  The audio documentation reflects the updated retirement date for
+  Whisper 001.
 
 - [`foundry_document_pages()`](https://farach.github.io/foundryR/reference/foundry_document_pages.md)
   and
@@ -10,6 +52,7 @@
   locations, model metadata, and available service confidence. Rows
   start as unreviewed. They do not submit or poll analysis jobs. See
   [`vignette("documents")`](https://farach.github.io/foundryR/articles/documents.md).
+
 - [`foundry_embed()`](https://farach.github.io/foundryR/reference/foundry_embed.md)
   and
   [`foundry_embed_batch()`](https://farach.github.io/foundryR/reference/foundry_embed_batch.md)
@@ -17,11 +60,13 @@
   once, instead of repeatedly scanning the response and binding one-row
   tibbles. Row order, errors, and row-level response metadata are
   preserved.
+
 - `foundry_similarity(top_k = ...)` selects pairs before allocating the
   output text columns, reducing local allocations. It still computes the
   full similarity matrix. Reproducible offline benchmarks and the limits
   of comparisons with C are described in
   [`vignette("performance")`](https://farach.github.io/foundryR/articles/performance.md).
+
 - `step_foundry_embed(cache = "disk")` hashes, reads, and writes each
   distinct text only once per column per bake, then restores the
   original row order. Failed embeddings keep their row positions and are

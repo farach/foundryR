@@ -36,9 +36,11 @@ foundry_set_token_provider(
 | Surface | Endpoint support | foundryR route behavior | Notes |
 |----|----|----|----|
 | Chat completions | Resource endpoint | Resource route | v1 chat-completions path. |
-| Responses | Resource and project endpoints | Resource route by default; pass `project_endpoint =` or call `foundry_set_route("project")` for project responses | Agent-backed responses always use the project endpoint. |
-| Embeddings | Resource endpoint | Resource route | `model =` is a deployment name. |
-| Models | Resource endpoint | Resource route | Lists models available to the resource, not your deployments. |
+| Responses | Resource and project endpoints | Resource route by default; pass `project_endpoint =` or call `foundry_set_route("project")` for project responses | Agent-backed responses always use the project endpoint. Streaming returns the final response tibble. |
+| Response compaction | Resource endpoint | [`foundry_response_compact()`](https://farach.github.io/foundryR/reference/foundry_response_compact.md) | Requires a supporting deployment. |
+| Embeddings | Resource endpoint | Resource route | `model =` is a deployment name. Supports JSON floats or base64 on compatible deployments. |
+| Models | Resource endpoint | Resource route | Includes lifecycle and inference retirement metadata when available. |
+| Deployments | Project endpoint | [`foundry_deployments()`](https://farach.github.io/foundryR/reference/foundry_deployments.md) | List by model, publisher or type, or retrieve one deployment by name. |
 | Files | Resource and project endpoints | Resource route by default; project route when requested | Server-side agents search files and vector stores created on the project endpoint. |
 | Vector stores | Resource and project endpoints | Resource route by default; project route when requested | Use the same endpoint for store creation and project-agent file search. |
 | Batches | Resource endpoint | Resource route | Batch jobs need a Global Batch or Data Zone Batch deployment type. |
@@ -47,7 +49,7 @@ foundry_set_token_provider(
 | Evaluations | Resource and project endpoints | Resource route for OpenAI graders on existing columns; project route for built-in evaluators, model targets, agent targets, and stored responses | Project evaluations need Microsoft Entra ID. foundryR stops with guidance before sending a key-authenticated project evaluation. |
 | Images | Resource endpoint | Image endpoint helpers, or the main resource endpoint as fallback | Current image generation uses v1 preview image paths. |
 | Audio | Speech endpoint, resource v1 audio route, or legacy deployment route | Speech fast transcription is the default for [`foundry_transcribe()`](https://farach.github.io/foundryR/reference/foundry_transcribe.md) | Whisper deployments use `service = "openai", api = "deployment"`. |
-| Video | None | Defunct functions | Azure retires its last Sora model on 2026-10-15, so foundryR stops instead of wrapping the retired video job API. |
+| Video | None | Defunct functions | Azure retired its last Sora model on 2026-10-15, so foundryR stops instead of wrapping the retired video job API. |
 
 ## Evaluations
 
@@ -81,7 +83,7 @@ foundryR preserves the service message and adds region guidance.
 
 OpenAI-compatible audio calls use `service = "openai"`. Classic Azure
 `whisper` deployments require the legacy deployment route, and Azure
-`whisper` version 001 retires on 2026-12-15:
+`whisper` version 001 retires on 2027-02-26:
 
 ``` r
 
@@ -119,10 +121,9 @@ or configure a Document Intelligence endpoint. See [Document results as
 analysis data](https://farach.github.io/foundryR/articles/documents.md).
 
 The Microsoft Foundry project reference also exposes connections,
-datasets, deployments, evaluation taxonomies and rules, evaluator
-catalogs, indexes, insights, red-team schedules and runs, schedules,
-memory stores, and agent containers. foundryR does not wrap those
-surfaces in this release.
+datasets, evaluation taxonomies and rules, evaluator catalogs, indexes,
+insights, red-team schedules and runs, schedules, memory stores, and
+agent containers. foundryR does not wrap those surfaces in this release.
 
 ## Compatibility policy
 

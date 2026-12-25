@@ -124,7 +124,7 @@ sends the audio to a translation endpoint instead. Speech translation
 needs LLM Speech enhanced mode, and it failed in both regions tested,
 East US 2 and Sweden Central. A classic Azure `whisper` deployment
 accepts translation requests through the legacy deployment route. Azure
-`whisper` version 001 retires on 2026-12-15.
+`whisper` version 001 retires on 2027-02-26.
 
 ``` r
 

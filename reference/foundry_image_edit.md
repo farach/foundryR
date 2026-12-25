@@ -20,7 +20,9 @@ foundry_image_edit(
   background = NULL,
   api_key = NULL,
   token = NULL,
-  api_version = "preview"
+  api_version = "preview",
+  output_compression = NULL,
+  input_fidelity = NULL
 )
 ```
 
@@ -48,11 +50,17 @@ foundry_image_edit(
 
 - size:
 
-  Character. Output image size.
+  Character. Use `"auto"` or a size such as `"1024x1024"`. GPT-Image-2
+  and GPT-Image-2.5 support custom sizes such as `"1536x864"`. Each edge
+  must be a multiple of 16 up to 3,840 pixels. The longer edge can be at
+  most three times the shorter. Total area must be between 655,360 and
+  8,294,400 pixels, inclusive.
 
 - quality:
 
-  Character. Optional quality value.
+  Character. Use `"auto"`, `"low"`, `"medium"`, or `"high"`.
+  GPT-Image-2.5 also supports `"xhigh"` and `"max"`. Legacy deployments
+  used `"standard"` and `"hd"`.
 
 - output_format:
 
@@ -74,6 +82,16 @@ foundry_image_edit(
 - api_version:
 
   Character. Optional API version. Defaults to `"preview"`.
+
+- output_compression:
+
+  Integer. Optional v1 compression level from 0 to 100 for `"jpeg"` or
+  `"webp"` output.
+
+- input_fidelity:
+
+  Character. Optional `"high"` or `"low"` on supporting deployments such
+  as GPT-Image-1.5. Omit for GPT-Image-2.
 
 ## Value
 

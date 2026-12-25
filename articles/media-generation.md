@@ -12,7 +12,7 @@ Use image generation when you need a reproducible visual stimulus or
 draft illustration and can keep the prompt, model, and saved output with
 your study materials.
 
-The video functions are defunct because Azure retires its last Sora
+The video functions are defunct because Azure retired its last Sora
 video model on 2026-10-15 with no replacement.
 
 ## Configure image resources
@@ -60,6 +60,32 @@ which
 decodes and writes to disk. The model does not return a revised prompt,
 so `revised_prompt` is `NA`, and your own prompt is the record of what
 you asked for.
+
+## Match the survey layout
+
+For a widescreen survey page, request a 16:9 image directly. GPT-Image-2
+and GPT-Image-2.5 accept custom sizes. Both edges must be multiples of
+16 up to 3,840 pixels. The longer edge can be at most three times the
+shorter. The area must be between 655,360 and 8,294,400 pixels.
+
+``` r
+
+wide <- foundry_image(
+  "A single blue circle centered on white, no text.",
+  size = "1280x720", quality = "low", output_format = "png"
+)
+path <- tempfile(fileext = ".png")
+foundry_save_image(wide, path)
+green <- foundry_image_edit(
+  path, "Change the circle to green.", size = "1280x720",
+  quality = "low", output_format = "jpeg", output_compression = 70
+)
+```
+
+GPT-Image-2.5 deployments also accept `quality = "xhigh"` and `"max"`.
+Test layouts at low quality before spending more on final images. For
+edits, supply `input_fidelity` only on a deployment that accepts it,
+such as GPT-Image-1.5. Omit it on GPT-Image-2.
 
 ## Save and display the image
 

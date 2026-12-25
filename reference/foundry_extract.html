@@ -13,7 +13,7 @@ free-text records into analyzable variables."><meta property="og:image" content=
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,7 +97,9 @@ free-text records into analyzable variables.</p>
 <span>  api_key <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  endpoint <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  token <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  <span class="va">...</span></span>
+<span>  <span class="va">...</span>,</span>
+<span>  project_endpoint <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  verbosity <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -170,7 +172,16 @@ extraction. Defaults to <code>getOption("foundryR.progress", interactive())</cod
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional parameters passed to <code><a href="foundry_response.html">foundry_response()</a></code>.</p></dd>
+<dd><p>Additional named Responses API body fields, such as
+<code>reasoning = list(effort = "low")</code>. Streaming is unavailable for extraction.</p></dd>
+
+
+<dt id="arg-project-endpoint">project_endpoint<a class="anchor" aria-label="anchor" href="#arg-project-endpoint"></a></dt>
+<dd><p>Character. Select a project endpoint for extraction.</p></dd>
+
+
+<dt id="arg-verbosity">verbosity<a class="anchor" aria-label="anchor" href="#arg-verbosity"></a></dt>
+<dd><p>Character. Optional response verbosity as in <code><a href="foundry_response.html">foundry_response()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

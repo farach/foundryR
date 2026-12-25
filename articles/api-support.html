@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -207,20 +207,36 @@ token should not be reused for both endpoint families.</p>
 <td>Resource route by default; pass <code>project_endpoint =</code> or
 call <code>foundry_set_route("project")</code> for project
 responses</td>
-<td>Agent-backed responses always use the project endpoint.</td>
+<td>Agent-backed responses always use the project endpoint. Streaming
+returns the final response tibble.</td>
 </tr>
 <tr class="odd">
+<td>Response compaction</td>
+<td>Resource endpoint</td>
+<td><code><a href="../reference/foundry_response_compact.html">foundry_response_compact()</a></code></td>
+<td>Requires a supporting deployment.</td>
+</tr>
+<tr class="even">
 <td>Embeddings</td>
 <td>Resource endpoint</td>
 <td>Resource route</td>
 <td>
-<code>model =</code> is a deployment name.</td>
+<code>model =</code> is a deployment name. Supports JSON floats or
+base64 on compatible deployments.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Models</td>
 <td>Resource endpoint</td>
 <td>Resource route</td>
-<td>Lists models available to the resource, not your deployments.</td>
+<td>Includes lifecycle and inference retirement metadata when
+available.</td>
+</tr>
+<tr class="even">
+<td>Deployments</td>
+<td>Project endpoint</td>
+<td><code><a href="../reference/foundry_deployments.html">foundry_deployments()</a></code></td>
+<td>List by model, publisher or type, or retrieve one deployment by
+name.</td>
 </tr>
 <tr class="odd">
 <td>Files</td>
@@ -288,7 +304,7 @@ route</td>
 <td>Video</td>
 <td>None</td>
 <td>Defunct functions</td>
-<td>Azure retires its last Sora model on 2026-10-15, so foundryR stops
+<td>Azure retired its last Sora model on 2026-10-15, so foundryR stops
 instead of wrapping the retired video job API.</td>
 </tr>
 </tbody>
@@ -328,7 +344,7 @@ the service message and adds region guidance.</p>
 <p>OpenAI-compatible audio calls use <code>service = "openai"</code>.
 Classic Azure <code>whisper</code> deployments require the legacy
 deployment route, and Azure <code>whisper</code> version 001 retires on
-2026-12-15:</p>
+2027-02-26:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/foundry_translate_audio.html">foundry_translate_audio</a></span><span class="op">(</span></span>
 <span>  <span class="st">"speech.wav"</span>,</span>
@@ -421,10 +437,10 @@ not submit analysis jobs, poll results, or configure a Document
 Intelligence endpoint. See <a href="documents.html">Document results as
 analysis data</a>.</p>
 <p>The Microsoft Foundry project reference also exposes connections,
-datasets, deployments, evaluation taxonomies and rules, evaluator
-catalogs, indexes, insights, red-team schedules and runs, schedules,
-memory stores, and agent containers. foundryR does not wrap those
-surfaces in this release.</p>
+datasets, evaluation taxonomies and rules, evaluator catalogs, indexes,
+insights, red-team schedules and runs, schedules, memory stores, and
+agent containers. foundryR does not wrap those surfaces in this
+release.</p>
 </div>
 <div class="section level2">
 <h2 id="compatibility-policy">Compatibility policy<a class="anchor" aria-label="anchor" href="#compatibility-policy"></a>

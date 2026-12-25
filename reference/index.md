@@ -87,6 +87,9 @@ answers.
   : Run a bounded Responses API tool-calling loop
 - [`foundry_tool()`](https://farach.github.io/foundryR/reference/foundry_tool.md)
   : Define an R function as a Responses API tool
+- [`foundry_response_compact()`](https://farach.github.io/foundryR/reference/foundry_response_compact.md)
+  **\[experimental\]** : Compact a conversation for a subsequent
+  Responses API call
 - [`foundry_response_retrieve()`](https://farach.github.io/foundryR/reference/foundry_response_retrieve.md)
   : Retrieve a stored Responses API response
 - [`foundry_response_delete()`](https://farach.github.io/foundryR/reference/foundry_response_delete.md)
@@ -342,9 +345,10 @@ APIs.
 
 ## Model discovery
 
-List the models available to your Microsoft Foundry or Azure OpenAI
-resource. Deployments, which you name when you deploy a model, are
-listed in the Foundry portal.
+Look up model availability and retirement dates on the resource, then
+find deployment names and versions in your project.
 
 - [`foundry_models()`](https://farach.github.io/foundryR/reference/foundry_models.md)
   : List or retrieve models available to a Foundry resource
+- [`foundry_deployments()`](https://farach.github.io/foundryR/reference/foundry_deployments.md)
+  : List or retrieve deployments in a Microsoft Foundry project

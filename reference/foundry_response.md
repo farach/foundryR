@@ -37,7 +37,10 @@ foundry_response(
   agent = NULL,
   agent_version = NULL,
   token = NULL,
-  ...
+  ...,
+  verbosity = NULL,
+  stream = FALSE,
+  on_event = NULL
 )
 ```
 
@@ -183,6 +186,22 @@ foundry_response(
 - ...:
 
   Additional request body parameters passed to the Responses API.
+
+- verbosity:
+
+  Character. Use `"low"`, `"medium"`, or `"high"` on supported
+  deployments. Works alongside `text_format`.
+
+- stream:
+
+  Logical. Read server-sent events and return the final response tibble.
+  A stream that ends without a final response raises an error.
+
+- on_event:
+
+  Optional callback accepting one decoded event list. Passing a callback
+  enables streaming. For text, look for events of type
+  `"response.output_text.delta"` and read their `delta` field.
 
 ## Value
 

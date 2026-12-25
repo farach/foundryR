@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -112,7 +112,7 @@ shown but not run.</p>
 <p>Use image generation when you need a reproducible visual stimulus or
 draft illustration and can keep the prompt, model, and saved output with
 your study materials.</p>
-<p>The video functions are defunct because Azure retires its last Sora
+<p>The video functions are defunct because Azure retired its last Sora
 video model on 2026-10-15 with no replacement.</p>
 <div class="section level2">
 <h2 id="configure-image-resources">Configure image resources<a class="anchor" aria-label="anchor" href="#configure-image-resources"></a>
@@ -155,11 +155,36 @@ so <code>revised_prompt</code> is <code>NA</code>, and your own prompt
 is the record of what you asked for.</p>
 </div>
 <div class="section level2">
+<h2 id="match-the-survey-layout">Match the survey layout<a class="anchor" aria-label="anchor" href="#match-the-survey-layout"></a>
+</h2>
+<p>For a widescreen survey page, request a 16:9 image directly.
+GPT-Image-2 and GPT-Image-2.5 accept custom sizes. Both edges must be
+multiples of 16 up to 3,840 pixels. The longer edge can be at most three
+times the shorter. The area must be between 655,360 and 8,294,400
+pixels.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">wide</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_image.html">foundry_image</a></span><span class="op">(</span></span>
+<span>  <span class="st">"A single blue circle centered on white, no text."</span>,</span>
+<span>  size <span class="op">=</span> <span class="st">"1280x720"</span>, quality <span class="op">=</span> <span class="st">"low"</span>, output_format <span class="op">=</span> <span class="st">"png"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".png"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/foundry_save_image.html">foundry_save_image</a></span><span class="op">(</span><span class="va">wide</span>, <span class="va">path</span><span class="op">)</span></span>
+<span><span class="va">green</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_image_edit.html">foundry_image_edit</a></span><span class="op">(</span></span>
+<span>  <span class="va">path</span>, <span class="st">"Change the circle to green."</span>, size <span class="op">=</span> <span class="st">"1280x720"</span>,</span>
+<span>  quality <span class="op">=</span> <span class="st">"low"</span>, output_format <span class="op">=</span> <span class="st">"jpeg"</span>, output_compression <span class="op">=</span> <span class="fl">70</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>GPT-Image-2.5 deployments also accept <code>quality = "xhigh"</code>
+and <code>"max"</code>. Test layouts at low quality before spending more
+on final images. For edits, supply <code>input_fidelity</code> only on a
+deployment that accepts it, such as GPT-Image-1.5. Omit it on
+GPT-Image-2.</p>
+</div>
+<div class="section level2">
 <h2 id="save-and-display-the-image">Save and display the image<a class="anchor" aria-label="anchor" href="#save-and-display-the-image"></a>
 </h2>
 <p>Save generated images before using them in a report, survey
 instrument, or audit trail.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">img_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".jpeg"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="../reference/foundry_save_image.html">foundry_save_image</a></span><span class="op">(</span><span class="va">image</span>, <span class="va">img_path</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists</a></span><span class="op">(</span><span class="va">img_path</span><span class="op">)</span></span>
@@ -174,7 +199,7 @@ differ in a single attribute. Generating each version from scratch
 changes the whole scene. <code><a href="../reference/foundry_image_edit.html">foundry_image_edit()</a></code> starts from
 the saved image, so the room, desks, and style carry over while the
 prompt changes one thing.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">edited</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_image_edit.html">foundry_image_edit</a></span><span class="op">(</span></span>
 <span>  image <span class="op">=</span> <span class="va">img_path</span>,</span>
 <span>  prompt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span></span>
