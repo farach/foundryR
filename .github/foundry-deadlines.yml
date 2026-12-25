@@ -1,6 +1,8 @@
 # Azure model retirements that affect foundryR's defaults and documentation.
 #
-# Dates come from Azure's model metadata, checked 2026-11-06:
+# Dates reviewed 2026-12-25 against /openai/v1/models and
+# https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule
+# For regional verification use:
 #   az cognitiveservices model list -l eastus2
 # When Microsoft moves a date, update the entry here. The foundry-deadlines
 # workflow opens one issue per entry once `date - remind_days` has passed and
@@ -41,15 +43,26 @@ deadlines:
   - id: gpt-5-nano-mini-retirement
     date: 2027-02-09
     remind_days: 60
-    models: [gpt-5-nano 2025-08-07, gpt-5-mini 2025-08-07]
-    title: Move the documentation off gpt-5-nano and gpt-5-mini 2025-08-07
+    models: [gpt-5-nano 2025-08-07]
+    title: Move the documentation off gpt-5-nano 2025-08-07
     why: >-
-      Every article uses gpt-5-nano as the default deployment and gpt-5-mini as
-      the evaluation judge.
+      The recorded examples use gpt-5-nano as the default deployment.
+      Keep the original reminder ID to avoid duplicating issue 20.
     tasks:
       - Create successor deployments; check az cognitiveservices model list for current models and dates.
       - Update deployment names in the articles, README.Rmd, and the replay placeholder in inst/httptest2/start-vignette.R.
       - Re-record every article and the README, then inspect the rendered output.
+
+  - id: gpt-5-mini-judge-retirement
+    date: 2027-07-13
+    remind_days: 60
+    models: [gpt-5-mini 2025-08-07]
+    title: Replace the gpt-5-mini evaluation judge
+    why: >-
+      The evaluation examples use a separate judge deployment.
+    tasks:
+      - Choose an available judge and update the evaluation articles.
+      - Re-record and inspect the affected examples.
 
   - id: gpt-4-1-nano-batch-retirement
     date: 2027-04-14
@@ -76,7 +89,8 @@ deadlines:
       - Update vignettes/audio.Rmd and the audio function documentation, then re-record the audio article.
 
   - id: gpt-image-2-retirement
-    date: 2027-10-21
+    # The resource still reports 2027-10-21. Use the earlier published date.
+    date: 2027-03-01
     remind_days: 45
     models: [gpt-image-2 2026-04-21]
     title: Replace the image deployment used by the image article

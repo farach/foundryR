@@ -77,7 +77,7 @@ OpenAI-compatible translations endpoint translates to English.
 Speech translation uses LLM Speech enhanced mode because standard Speech fast
 transcription and MAI-Transcribe do not translate. For Azure OpenAI audio,
 pass the deployment name explicitly in \code{model}. Azure \code{whisper} version \code{001}
-retires on 2026-12-15. The \verb{gpt-4o-mini-transcribe} version \code{2025-12-15} is
+retires on 2027-02-26. The \verb{gpt-4o-mini-transcribe} version \code{2025-12-15} is
 generally available until 2027-06-15.
 
 In live testing, an Azure \code{whisper} version \code{001} deployment returned Spanish

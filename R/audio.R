@@ -106,7 +106,7 @@ foundry_set_speech_key <- function(key) {
 #' enhanced-only options such as `prompt` or `transcribe_style` are supplied.
 #'
 #' For Azure OpenAI audio, pass the deployment name explicitly in `model`.
-#' Azure `whisper` version `001` retires on 2026-12-15. The
+#' Azure `whisper` version `001` retires on 2027-02-26. The
 #' `gpt-4o-mini-transcribe` version `2025-12-15` is generally available until
 #' 2027-06-15.
 #'
@@ -210,7 +210,7 @@ foundry_transcribe <- function(file,
 #' Speech translation uses LLM Speech enhanced mode because standard Speech fast
 #' transcription and MAI-Transcribe do not translate. For Azure OpenAI audio,
 #' pass the deployment name explicitly in `model`. Azure `whisper` version `001`
-#' retires on 2026-12-15. The `gpt-4o-mini-transcribe` version `2025-12-15` is
+#' retires on 2027-02-26. The `gpt-4o-mini-transcribe` version `2025-12-15` is
 #' generally available until 2027-06-15.
 #'
 #' In live testing, an Azure `whisper` version `001` deployment returned Spanish
@@ -315,7 +315,7 @@ foundry_translate_audio <- function(file,
 #' Pass the speech deployment name explicitly in `model`; audio routes do not
 #' fall back to `AZURE_FOUNDRY_MODEL` because that environment variable commonly
 #' names a chat deployment. Azure `whisper` version `001` retires on
-#' 2026-12-15. The `gpt-4o-mini-transcribe` version `2025-12-15` is generally
+#' 2027-02-26. The `gpt-4o-mini-transcribe` version `2025-12-15` is generally
 #' available until 2027-06-15.
 #' @export
 #'

@@ -96,7 +96,7 @@ region-limited, and are used when \code{enhanced = TRUE}, \code{model} is suppli
 enhanced-only options such as \code{prompt} or \code{transcribe_style} are supplied.
 
 For Azure OpenAI audio, pass the deployment name explicitly in \code{model}.
-Azure \code{whisper} version \code{001} retires on 2026-12-15. The
+Azure \code{whisper} version \code{001} retires on 2027-02-26. The
 \verb{gpt-4o-mini-transcribe} version \code{2025-12-15} is generally available until
 2027-06-15.
 }
