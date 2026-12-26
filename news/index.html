@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,7 @@
     <li><a class="dropdown-item" href="../articles/getting-started.html">Get started with foundryR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
+    <li><a class="dropdown-item" href="../articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
     <li><a class="dropdown-item" href="../articles/files-batches.html">Annotate at scale with the Batch API</a></li>
@@ -66,6 +67,25 @@
       <small>Source: <a href="https://github.com/farach/foundryR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.2.0" id="foundryr-120">foundryR 1.2.0<a class="anchor" aria-label="anchor" href="#foundryr-120"></a></h2>
+<ul><li>
+<code><a href="../reference/foundry_annotate.html">foundry_annotate()</a></code> rates each text against a versioned codebook. Preview requests and estimated costs, enforce request limits, supply per-token prices and resume successful ratings from a local JSON cache. Inspect entries with <code><a href="../reference/foundry_cache_status.html">foundry_cache_status()</a></code>.</li>
+<li>Submit a measurement run with <code>mode = "batch"</code>, save the job and use <code><a href="../reference/foundry_annotate_status.html">foundry_annotate_status()</a></code> and <code><a href="../reference/foundry_annotate_status.html">foundry_annotate_collect()</a></code> in a later session. Both paths preserve failed ratings.</li>
+<li>
+<code><a href="../reference/foundry_consensus.html">foundry_consensus()</a></code> retains split votes with stability flags. <code><a href="../reference/foundry_reliability.html">foundry_reliability()</a></code> estimates nominal or ordinal Krippendorff’s alpha with a bootstrap over units and compares modal labels with human judgments.</li>
+<li>
+<code><a href="../reference/foundry_gold_design.html">foundry_gold_design()</a></code> draws reproducible simple or proportional stratified samples. <code><a href="../reference/foundry_gold_join.html">foundry_gold_join()</a></code> validates human labels and aligns them by ID.</li>
+<li>
+<code><a href="../reference/foundry_provenance.html">foundry_provenance()</a></code> accepts an annotation run as well as the original model and schema arguments. Use <code><a href="../reference/methods_paragraph.html">methods_paragraph()</a></code> and <code><a href="../reference/write_provenance.html">write_provenance()</a></code> to save aggregate methods, usage and reliability results.</li>
+<li>The new measurement vignette replays a synthetic job-task pilot offline.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.1.1" id="foundryr-111">foundryR 1.1.1<a class="anchor" aria-label="anchor" href="#foundryr-111"></a></h2>
+<ul><li>
+<code><a href="../reference/foundry_extract_batch.html">foundry_extract_batch()</a></code> and <code><a href="../reference/foundry_extract_batch_results.html">foundry_extract_batch_results()</a></code> verify the submitted records and schema before joining results, even after sorting. Set <code>id</code> to a unique record ID column in both calls or use all columns by default. Older positional batches require <code>legacy = TRUE</code> and the original rows in submission order.</li>
+<li>Batch request files reject duplicate and missing identifiers. Empty batches and batches containing only errors preserve the extraction column types.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.1.0" id="foundryr-110">foundryR 1.1.0<a class="anchor" aria-label="anchor" href="#foundryr-110"></a></h2>
 <ul><li><p><code><a href="../reference/foundry_deployments.html">foundry_deployments()</a></code> lists project deployments, filters by model, publisher or type, and retrieves one deployment by name. <code><a href="../reference/foundry_models.html">foundry_models()</a></code> now includes status, lifecycle stage and the resource’s reported inference retirement date.</p></li>

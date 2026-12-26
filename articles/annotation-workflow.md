@@ -10,6 +10,12 @@ answers. The sections below add, in order, a versioned codebook,
 readable labels, a check against hand codes, a stability check, an
 interval and a provenance record. A reviewer can ask about each one.
 
+For a study with repeated calls, use [Measure repeatability and check
+labels against human
+review](https://farach.github.io/foundryR/articles/measurement.md). It
+shows how to draw a blinded sample, keep individual ratings and write a
+JSON record of the run. The example here starts with one set of labels.
+
 ## Start with a versioned codebook
 
 The codebook is the measurement instrument. It records the instructions,
@@ -393,7 +399,7 @@ run_provenance |>
 #> # A tibble: 1 × 4
 #>   model      schema_hash                     package_version captured_at        
 #>   <chr>      <chr>                           <chr>           <dttm>             
-#> 1 gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.1.0           2026-12-25 22:41:25
+#> 1 gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.2.0           2026-12-26 00:50:13
 ```
 
 The codebook hash and schema hash are not substitutes for archiving the

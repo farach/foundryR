@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/getting-started.html">Get started with foundryR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
+    <li><a class="dropdown-item" href="../articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
     <li><a class="dropdown-item" href="../articles/files-batches.html">Annotate at scale with the Batch API</a></li>
@@ -340,13 +341,16 @@ immediately.</p>
 <span><span class="co">#&gt;   status     completion_window batch_id                                  </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                                     </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> validating 24h               batch_5dfcd819-e17a-4b4c-951a-fbbb6c6d0dc1</span></span></code></pre></div>
-<p>Save <code>extract_batch$batch_id</code> with the data and schema.
-Later, even in a new R session, check that the batch has finished, then
-call <code><a href="../reference/foundry_extract_batch_results.html">foundry_extract_batch_results()</a></code> with the batch ID,
-original rows and the same schema. foundryR joins results back to the
-original rows using the <code>row-N</code> IDs written by
-<code><a href="../reference/foundry_extract_batch.html">foundry_extract_batch()</a></code>, and warns about any row that has
-no result.</p>
+<p>Save the batch ID, data and schema. New batches match records by
+content, so reordering the rows is safe. If the table has a unique key,
+pass <code>id = "comment_id"</code> at submission and collection to bind
+that key and its text to the schema. Otherwise the key uses all columns.
+A changed record set, duplicate result ID or edited text stops
+collection. Keep the original column order.</p>
+<p>This recorded example predates record keys. Only use
+<code>legacy = TRUE</code> for old <code>row-N</code> batches when you
+have the unchanged input in submission order. New submissions always
+check their keys.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/foundry_batch_wait.html">foundry_batch_wait</a></span><span class="op">(</span><span class="va">extract_batch</span><span class="op">$</span><span class="va">batch_id</span>, interval <span class="op">=</span> <span class="fl">60</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">status</span>, <span class="va">request_counts_completed</span>, <span class="va">request_counts_failed</span><span class="op">)</span></span>
@@ -359,6 +363,7 @@ no result.</p>
 <span>  <span class="va">extract_batch</span><span class="op">$</span><span class="va">batch_id</span>,</span>
 <span>  data <span class="op">=</span> <span class="va">comments</span>,</span>
 <span>  schema <span class="op">=</span> <span class="va">course_schema</span>,</span>
+<span>  legacy <span class="op">=</span> <span class="cn">TRUE</span>, <span class="co"># only needed for this historical recording</span></span>
 <span>  text_col <span class="op">=</span> <span class="st">"comment"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -378,12 +383,54 @@ tibble stays in your project, and the service result is collected into
 the same row structure after the batch finishes.</p>
 </div>
 <div class="section level2">
+<h2 id="resume-a-measurement-study">Resume a measurement study<a class="anchor" aria-label="anchor" href="#resume-a-measurement-study"></a>
+</h2>
+<p>Use <code>mode = "batch"</code> for repeated ratings with the same
+cache, budget and reliability workflow as <a href="measurement.html">the
+measurement pilot</a>. Each replicate needs a separate request. The
+example below uses the comments and schema defined above. It is shown
+without submitting a new Azure job.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">book</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_codebook.html">foundry_codebook</a></span><span class="op">(</span><span class="st">"course-comments"</span>, <span class="st">"1.0.0"</span>, <span class="va">course_instructions</span>, <span class="va">course_schema</span><span class="op">)</span></span>
+<span><span class="va">study</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dry_run</span> <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">endpoint</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/foundry_annotate.html">foundry_annotate</a></span><span class="op">(</span></span>
+<span>    <span class="va">comments</span>, <span class="va">comment</span>, <span class="va">book</span>, id <span class="op">=</span> <span class="va">comment_id</span>, reps <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>    model <span class="op">=</span> <span class="st">"gpt-4.1-nano-batch"</span>, mode <span class="op">=</span> <span class="st">"batch"</span>, max_requests <span class="op">=</span> <span class="fl">18</span>,</span>
+<span>    endpoint <span class="op">=</span> <span class="va">endpoint</span>, dry_run <span class="op">=</span> <span class="va">dry_run</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu">study</span><span class="op">(</span>dry_run <span class="op">=</span> <span class="cn">TRUE</span>, endpoint <span class="op">=</span> <span class="st">"https://example.openai.azure.com"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; 6 units x 3 reps, 18 batch requests, 0 cached, 0 shared.</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 9</span></span></span>
+<span><span class="co">#&gt;   units  reps requests cached reused mode  input_tokens output_tokens</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     6     3       18      0      0 batch        <span style="text-decoration: underline;">12</span>258         <span style="text-decoration: underline;">18</span>432</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: est_cost_usd &lt;dbl&gt;</span></span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">job</span> <span class="op">&lt;-</span> <span class="fu">study</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">job</span>, <span class="st">"course-batch.rds"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># In a later session with the same resource configured</span></span>
+<span><span class="va">job</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"course-batch.rds"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/foundry_annotate_status.html">foundry_annotate_status</a></span><span class="op">(</span><span class="va">job</span><span class="op">)</span></span>
+<span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_annotate_status.html">foundry_annotate_collect</a></span><span class="op">(</span><span class="va">job</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ann</span>, <span class="st">"failures"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/foundry_consensus.html">foundry_consensus</a></span><span class="op">(</span><span class="va">ann</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/foundry_reliability.html">foundry_reliability</a></span><span class="op">(</span><span class="va">ann</span>, by <span class="op">=</span> <span class="st">"sentiment"</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></code></pre></div>
+<p>The saved job includes study IDs, codebook examples and any cached
+ratings. Store it securely. Reconnect to the same resource with fresh
+credentials. Collection uses request IDs to match rows and reports
+missing responses as failures. Rerun <code>study(dry_run = TRUE)</code>
+to see how many uncached requests remain after collection. A second
+submission incurs charges for new requests.</p>
+</div>
+<div class="section level2">
 <h2 id="clean-up-files">Clean up files<a class="anchor" aria-label="anchor" href="#clean-up-files"></a>
 </h2>
 <p>Delete service files that are no longer needed. Keep the batch IDs,
 codebook version and schema with your analysis so the results can be
 traced.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">file_deletes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/foundry_file_delete.html">foundry_file_delete</a></span><span class="op">(</span><span class="va">uploaded_file</span><span class="op">$</span><span class="va">file_id</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="../reference/foundry_file_delete.html">foundry_file_delete</a></span><span class="op">(</span><span class="va">extract_batch</span><span class="op">$</span><span class="va">input_file_id</span><span class="op">)</span></span>

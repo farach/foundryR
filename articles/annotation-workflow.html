@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/getting-started.html">Get started with foundryR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
+    <li><a class="dropdown-item" href="../articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
     <li><a class="dropdown-item" href="../articles/files-batches.html">Annotate at scale with the Batch API</a></li>
@@ -113,6 +114,10 @@ pattern applies to interview transcripts, support tickets and open-ended
 survey answers. The sections below add, in order, a versioned codebook,
 readable labels, a check against hand codes, a stability check, an
 interval and a provenance record. A reviewer can ask about each one.</p>
+<p>For a study with repeated calls, use <a href="measurement.html">Measure repeatability and check labels against
+human review</a>. It shows how to draw a blinded sample, keep individual
+ratings and write a JSON record of the run. The example here starts with
+one set of labels.</p>
 <div class="section level2">
 <h2 id="start-with-a-versioned-codebook">Start with a versioned codebook<a class="anchor" aria-label="anchor" href="#start-with-a-versioned-codebook"></a>
 </h2>
@@ -464,7 +469,7 @@ estimates back to the exact schema.</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 4</span></span></span>
 <span><span class="co">#&gt;   model      schema_hash                     package_version captured_at        </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dttm&gt;</span>             </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.1.0           2026-12-25 <span style="color: #949494;">22:41:25</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.2.0           2026-12-26 <span style="color: #949494;">00:50:13</span></span></span></code></pre></div>
 <p>The codebook hash and schema hash are not substitutes for archiving
 the codebook. They are compact checks that the labels and report refer
 to the same instrument.</p>

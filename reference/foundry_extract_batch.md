@@ -21,7 +21,8 @@ foundry_extract_batch(
   api_key = NULL,
   token = NULL,
   endpoint_url = NULL,
-  api_version = NULL
+  api_version = NULL,
+  id = NULL
 )
 ```
 
@@ -83,6 +84,12 @@ foundry_extract_batch(
 - api_version:
 
   Character. Optional API version query value.
+
+- id:
+
+  Character. Optional column of unique, non-missing record IDs. The
+  request keys bind IDs and text to the schema. Without an ID, the keys
+  use all input columns, which must distinguish each record.
 
 ## Value
 

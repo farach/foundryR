@@ -9,26 +9,55 @@ by
 ## Usage
 
 ``` r
-foundry_provenance(model, schema, metadata = NULL)
+foundry_provenance(
+  model = NULL,
+  schema = NULL,
+  metadata = NULL,
+  ann = NULL,
+  reliability = NULL,
+  gold = NULL
+)
 ```
 
 ## Arguments
 
 - model:
 
-  Character. Model or deployment name.
+  Character deployment name or the original annotation as the first
+  argument.
 
 - schema:
 
-  List. JSON Schema object.
+  List. JSON Schema object for the model-only form.
 
 - metadata:
 
-  List. Optional additional metadata.
+  List. Optional additional metadata for the model-only form.
+
+- ann:
+
+  Original
+  [`foundry_annotate()`](https://farach.github.io/foundryR/reference/foundry_annotate.md)
+  result with all rows.
+
+- reliability:
+
+  Optional
+  [`foundry_reliability()`](https://farach.github.io/foundryR/reference/foundry_reliability.md)
+  result for the same run.
+
+- gold:
+
+  Optional
+  [`foundry_gold_design()`](https://farach.github.io/foundryR/reference/foundry_gold_design.md)
+  or its record.
 
 ## Value
 
-A one-row tibble.
+With an annotation, an aggregate record for
+[`write_provenance()`](https://farach.github.io/foundryR/reference/write_provenance.md).
+Otherwise a one-row model and schema tibble. Review schema descriptions,
+deployment names and strata before sharing a record.
 
 ## Examples
 
@@ -42,5 +71,5 @@ foundry_provenance(
 #> # A tibble: 1 × 5
 #>   model      schema_hash        package_version captured_at         metadata    
 #>   <chr>      <chr>              <chr>           <dttm>              <list>      
-#> 1 gpt-5-nano 931e4a749545c6ad5… 1.1.0           2026-12-25 22:41:16 <named list>
+#> 1 gpt-5-nano 931e4a749545c6ad5… 1.2.0           2026-12-26 00:50:04 <named list>
 ```

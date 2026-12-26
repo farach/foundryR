@@ -7,6 +7,8 @@
 
 ### Measure text
 
+- [Measure repeatability and check labels against human
+  review](https://farach.github.io/foundryR/articles/measurement.md):
 - [From text to defensible
   estimates](https://farach.github.io/foundryR/articles/annotation-workflow.md):
 - [Document results as analysis

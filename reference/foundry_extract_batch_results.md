@@ -3,9 +3,10 @@
 Download a completed extraction batch, parse structured Responses API
 output with the same schema-driven flattening rules as
 [`foundry_extract()`](https://farach.github.io/foundryR/reference/foundry_extract.md),
-and join results back to the original input rows using the `row-N`
-custom IDs written by
-[`foundry_batch_requests()`](https://farach.github.io/foundryR/reference/foundry_batch_requests.md).
+and join results by the record keys written by
+[`foundry_extract_batch()`](https://farach.github.io/foundryR/reference/foundry_extract_batch.md).
+Sorted input is safe. Changes to the submitted record set, text, or
+schema cause an error. Supply the same ID column used at submission.
 
 ## Usage
 
@@ -19,7 +20,9 @@ foundry_extract_batch_results(
   api_key = NULL,
   token = NULL,
   endpoint_url = NULL,
-  api_version = NULL
+  api_version = NULL,
+  id = NULL,
+  legacy = FALSE
 )
 ```
 
@@ -63,6 +66,16 @@ foundry_extract_batch_results(
 - api_version:
 
   Character. Optional API version query value.
+
+- id:
+
+  Character. Optional ID column used at submission.
+
+- legacy:
+
+  Logical. Set to `TRUE` only for pre-1.1.1 positional batches when you
+  can guarantee the original rows and order. Old `row-N` keys contain no
+  record identity and cannot detect reordered data.
 
 ## Value
 

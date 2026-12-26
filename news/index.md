@@ -1,5 +1,50 @@
 # Changelog
 
+## foundryR 1.2.0
+
+- [`foundry_annotate()`](https://farach.github.io/foundryR/reference/foundry_annotate.md)
+  rates each text against a versioned codebook. Preview requests and
+  estimated costs, enforce request limits, supply per-token prices and
+  resume successful ratings from a local JSON cache. Inspect entries
+  with
+  [`foundry_cache_status()`](https://farach.github.io/foundryR/reference/foundry_cache_status.md).
+- Submit a measurement run with `mode = "batch"`, save the job and use
+  [`foundry_annotate_status()`](https://farach.github.io/foundryR/reference/foundry_annotate_status.md)
+  and
+  [`foundry_annotate_collect()`](https://farach.github.io/foundryR/reference/foundry_annotate_status.md)
+  in a later session. Both paths preserve failed ratings.
+- [`foundry_consensus()`](https://farach.github.io/foundryR/reference/foundry_consensus.md)
+  retains split votes with stability flags.
+  [`foundry_reliability()`](https://farach.github.io/foundryR/reference/foundry_reliability.md)
+  estimates nominal or ordinal Krippendorff’s alpha with a bootstrap
+  over units and compares modal labels with human judgments.
+- [`foundry_gold_design()`](https://farach.github.io/foundryR/reference/foundry_gold_design.md)
+  draws reproducible simple or proportional stratified samples.
+  [`foundry_gold_join()`](https://farach.github.io/foundryR/reference/foundry_gold_join.md)
+  validates human labels and aligns them by ID.
+- [`foundry_provenance()`](https://farach.github.io/foundryR/reference/foundry_provenance.md)
+  accepts an annotation run as well as the original model and schema
+  arguments. Use
+  [`methods_paragraph()`](https://farach.github.io/foundryR/reference/methods_paragraph.md)
+  and
+  [`write_provenance()`](https://farach.github.io/foundryR/reference/write_provenance.md)
+  to save aggregate methods, usage and reliability results.
+- The new measurement vignette replays a synthetic job-task pilot
+  offline.
+
+## foundryR 1.1.1
+
+- [`foundry_extract_batch()`](https://farach.github.io/foundryR/reference/foundry_extract_batch.md)
+  and
+  [`foundry_extract_batch_results()`](https://farach.github.io/foundryR/reference/foundry_extract_batch_results.md)
+  verify the submitted records and schema before joining results, even
+  after sorting. Set `id` to a unique record ID column in both calls or
+  use all columns by default. Older positional batches require
+  `legacy = TRUE` and the original rows in submission order.
+- Batch request files reject duplicate and missing identifiers. Empty
+  batches and batches containing only errors preserve the extraction
+  column types.
+
 ## foundryR 1.1.0
 
 - [`foundry_deployments()`](https://farach.github.io/foundryR/reference/foundry_deployments.md)

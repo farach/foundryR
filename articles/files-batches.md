@@ -269,13 +269,16 @@ extract_batch |>
 #> 1 validating 24h               batch_5dfcd819-e17a-4b4c-951a-fbbb6c6d0dc1
 ```
 
-Save `extract_batch$batch_id` with the data and schema. Later, even in a
-new R session, check that the batch has finished, then call
-[`foundry_extract_batch_results()`](https://farach.github.io/foundryR/reference/foundry_extract_batch_results.md)
-with the batch ID, original rows and the same schema. foundryR joins
-results back to the original rows using the `row-N` IDs written by
-[`foundry_extract_batch()`](https://farach.github.io/foundryR/reference/foundry_extract_batch.md),
-and warns about any row that has no result.
+Save the batch ID, data and schema. New batches match records by
+content, so reordering the rows is safe. If the table has a unique key,
+pass `id = "comment_id"` at submission and collection to bind that key
+and its text to the schema. Otherwise the key uses all columns. A
+changed record set, duplicate result ID or edited text stops collection.
+Keep the original column order.
+
+This recorded example predates record keys. Only use `legacy = TRUE` for
+old `row-N` batches when you have the unchanged input in submission
+order. New submissions always check their keys.
 
 ``` r
 
@@ -290,6 +293,7 @@ extract_results <- foundry_extract_batch_results(
   extract_batch$batch_id,
   data = comments,
   schema = course_schema,
+  legacy = TRUE, # only needed for this historical recording
   text_col = "comment"
 )
 
@@ -309,6 +313,55 @@ extract_results |>
 This path is the one to use in a reproducible analysis. The original
 tibble stays in your project, and the service result is collected into
 the same row structure after the batch finishes.
+
+## Resume a measurement study
+
+Use `mode = "batch"` for repeated ratings with the same cache, budget
+and reliability workflow as [the measurement
+pilot](https://farach.github.io/foundryR/articles/measurement.md). Each
+replicate needs a separate request. The example below uses the comments
+and schema defined above. It is shown without submitting a new Azure
+job.
+
+``` r
+
+book <- foundry_codebook("course-comments", "1.0.0", course_instructions, course_schema)
+study <- function(dry_run = FALSE, endpoint = NULL) {
+  foundry_annotate(
+    comments, comment, book, id = comment_id, reps = 3,
+    model = "gpt-4.1-nano-batch", mode = "batch", max_requests = 18,
+    endpoint = endpoint, dry_run = dry_run
+  )
+}
+study(dry_run = TRUE, endpoint = "https://example.openai.azure.com")
+#> 6 units x 3 reps, 18 batch requests, 0 cached, 0 shared.
+#> # A tibble: 1 × 9
+#>   units  reps requests cached reused mode  input_tokens output_tokens
+#>   <int> <int>    <int>  <int>  <int> <chr>        <dbl>         <dbl>
+#> 1     6     3       18      0      0 batch        12258         18432
+#> # ℹ 1 more variable: est_cost_usd <dbl>
+```
+
+``` r
+
+job <- study()
+saveRDS(job, "course-batch.rds")
+
+# In a later session with the same resource configured
+job <- readRDS("course-batch.rds")
+foundry_annotate_status(job)
+ann <- foundry_annotate_collect(job)
+attr(ann, "failures")
+foundry_consensus(ann)
+foundry_reliability(ann, by = "sentiment", seed = 42)
+```
+
+The saved job includes study IDs, codebook examples and any cached
+ratings. Store it securely. Reconnect to the same resource with fresh
+credentials. Collection uses request IDs to match rows and reports
+missing responses as failures. Rerun `study(dry_run = TRUE)` to see how
+many uncached requests remain after collection. A second submission
+incurs charges for new requests.
 
 ## Clean up files
 

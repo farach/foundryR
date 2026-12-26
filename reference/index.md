@@ -276,6 +276,27 @@ and Azure built-in evaluators), data sources, evaluations, and runs.
 Validate LLM annotation against human labels, measure
 repeated-extraction consistency, and record reproducibility metadata.
 
+- [`foundry_annotate()`](https://farach.github.io/foundryR/reference/foundry_annotate.md)
+  : Annotate text with a versioned codebook
+- [`foundry_annotate_status()`](https://farach.github.io/foundryR/reference/foundry_annotate_status.md)
+  [`foundry_annotate_collect()`](https://farach.github.io/foundryR/reference/foundry_annotate_status.md)
+  : Check or collect an annotation batch
+- [`foundry_cache_status()`](https://farach.github.io/foundryR/reference/foundry_cache_status.md)
+  : Inspect the annotation cache
+- [`foundry_consensus()`](https://farach.github.io/foundryR/reference/foundry_consensus.md)
+  : Collapse replicate labels to one row per unit
+- [`foundry_gold_design()`](https://farach.github.io/foundryR/reference/foundry_gold_design.md)
+  : Draw a blinded human review sample
+- [`foundry_gold_join()`](https://farach.github.io/foundryR/reference/foundry_gold_join.md)
+  : Validate and attach human labels by ID
+- [`foundry_reliability()`](https://farach.github.io/foundryR/reference/foundry_reliability.md)
+  : Measure repeatability and compare consensus with human labels
+- [`report()`](https://farach.github.io/foundryR/reference/report.md) :
+  Render reliability results as text
+- [`methods_paragraph()`](https://farach.github.io/foundryR/reference/methods_paragraph.md)
+  : Describe an annotation run in reproducible text
+- [`write_provenance()`](https://farach.github.io/foundryR/reference/write_provenance.md)
+  : Save an annotation record and a methods paragraph
 - [`foundry_agreement()`](https://farach.github.io/foundryR/reference/foundry_agreement.md)
   : Compute agreement metrics for LLM annotation
 - [`foundry_consistency()`](https://farach.github.io/foundryR/reference/foundry_consistency.md)
