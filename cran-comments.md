@@ -44,10 +44,10 @@ files and private test fixtures.
 
 ## Win-builder
 
-R-release accepted the archive above on 2026-12-26 at 03:15 UTC.
-The emailed report is pending verification. R-devel still has an
-earlier candidate with the same filename in its queue. Only results
-for the 2,101,387-byte archive above apply to this submission.
+Win-builder accepted the same 2,101,387-byte archive on 2026-12-26.
+The R-release upload completed at 03:15 UTC and R-devel at 08:28 UTC.
+Verification of both emailed reports is pending. Earlier reports for
+1.4.0 refer to superseded builds.
 
 ## Tests and examples
 
