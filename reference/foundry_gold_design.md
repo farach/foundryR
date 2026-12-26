@@ -56,8 +56,8 @@ review$record
 #> # A tibble: 2 × 12
 #>   method          n strata  seed stratum population selected created            
 #>   <chr>       <int> <chr>  <int> <chr>        <int>    <int> <dttm>             
-#> 1 proportion…     4 group     42 office           3        2 2026-12-26 02:29:23
-#> 2 proportion…     4 group     42 field            3        2 2026-12-26 02:29:23
+#> 1 proportion…     4 group     42 office           3        2 2026-12-26 02:42:10
+#> 2 proportion…     4 group     42 field            3        2 2026-12-26 02:42:10
 #> # ℹ 4 more variables: id_col <chr>, text_col <chr>, sample_sha256 <chr>,
 #> #   population_sha256 <chr>
 ```

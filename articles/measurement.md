@@ -141,7 +141,7 @@ foundry_cache_status(cache, book)
 #> # A tibble: 1 × 2
 #>   entries bytes
 #>     <int> <dbl>
-#> 1      36  6675
+#> 1      36  6674
 table(again$.from_cache)
 #> 
 #> TRUE 

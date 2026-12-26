@@ -49,5 +49,5 @@ local({
   saveRDS(c(1, 0, 0), file.path(cache_dir, "example.rds"))
   foundry_cache_clear(cache_dir)
 })
-#> Removed 1 cached embedding from /tmp/Rtmp5gz87P/foundryR-cache-19792de68a61.
+#> Removed 1 cached embedding from /tmp/RtmpUVFiFs/foundryR-cache-190e4214cc2f.
 ```
