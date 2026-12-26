@@ -24,7 +24,73 @@ content safety.
 Calls to Azure in the examples show output recorded from a live run, and
 setup code is shown but not run.
 
-## Measurement
+## Check labels before using them in an analysis
+
+How often does the same model change its answer, and how often does it
+agree with a reviewer? foundryR keeps the individual ratings, flags
+split votes and compares the winning labels with a review sample. The
+[measurement
+walkthrough](https://farach.github.io/foundryR/articles/measurement.html)
+runs offline with the 36 ratings from a live pilot on 12 synthetic
+tasks.
+
+``` r
+library(foundryR)
+tasks <- read.csv(system.file("extdata", "tasks.csv", package = "foundryR"))
+book <- foundry_codebook(
+  "task-assistance", "1.0.0",
+  "Could a text-only AI materially assist with this task? Exclude incidental advice.",
+  foundry_schema(ai_applicable = schema_boolean()),
+  examples = list(list(text = "Summarize a note.", ai_applicable = TRUE))
+)
+review <- foundry_gold_design(tasks, 6, strata = group, seed = 42)
+```
+
+Give the sample to reviewers before showing them model predictions. For
+this example, the package includes synthetic review answers. Use your
+own deployment name and per-token rates for a live run. The prices below
+illustrate how the spending check works.
+
+``` r
+answers <- read.csv(system.file("extdata", "task-review.csv", package = "foundryR"))
+human <- review$sample
+human$ai_applicable <- answers$ai_applicable[match(human$task_id, answers$task_id)]
+cache <- tempfile("task-pilot-")
+run_study <- function(dry_run = FALSE, max_requests = 36L) {
+  foundry_annotate(
+    tasks, task, book, model = "gpt-5-nano", id = task_id, reps = 3,
+    reasoning = list(effort = "minimal"), max_output_tokens = 256,
+    cache_dir = cache, dry_run = dry_run, max_requests = max_requests,
+    rates = c(input = 0.000001, output = 0.000002), budget_usd = 0.10
+  )
+}
+
+run_study(dry_run = TRUE)
+ann <- run_study()
+votes <- foundry_consensus(ann)
+votes[!votes$.stable, c("task_id", "ai_applicable", ".agreement")]
+
+rel <- foundry_reliability(ann, human, boot = 1000, seed = 42)
+print(rel)
+prov <- foundry_provenance(ann, reliability = rel, gold = review)
+write_provenance(prov, "task-study")
+```
+
+In the pilot, four tasks split two votes to one. For example, two calls
+judged that a text-only AI could help arrange chairs for a reception.
+The third disagreed. With the default 80% threshold, the winning label
+stays in the data and `.stable` is false. Across tasks, nominal alpha
+was 0.567. The majority label matched five of six synthetic review
+answers. This small example illustrates the difference between
+repeatability and agreement with a reference.
+
+The second run read all 36 ratings from disk with
+`run_study(max_requests = 0)`. For longer studies, use a persistent
+cache directory and protect its contents as study data. The dollar cap
+checks estimated spend before requests. It cannot guarantee the final
+bill.
+
+## Check one set of labels
 
 The package is built for workflows where model output becomes data you
 have to inspect, join, and defend. This example codes a few course
@@ -108,8 +174,8 @@ Install the released version from CRAN:
 install.packages("foundryR")
 ```
 
-For the 1.1.0 features described below, install from GitHub until CRAN
-carries this version:
+For the 1.2.0 measurement workflow, install from GitHub until CRAN
+carries this version.
 
 ``` r
 # install.packages("pak")
@@ -227,6 +293,8 @@ checks, and tidymodels recipes.
 
 - [Get started with
   foundryR](https://farach.github.io/foundryR/articles/getting-started.html)
+- [Measure repeatability and check labels against human
+  review](https://farach.github.io/foundryR/articles/measurement.html)
 - [From text to defensible
   estimates](https://farach.github.io/foundryR/articles/annotation-workflow.html)
 - [Annotate at scale with the Batch

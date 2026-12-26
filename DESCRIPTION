@@ -1,6 +1,6 @@
 Package: foundryR
 Title: Data Frame Workflows for 'Microsoft Foundry'
-Version: 1.1.1
+Version: 1.2.0
 Authors@R:
     person("Alex", "Farach", , "alexfarach@microsoft.com", role = c("aut", "cre", "cph"))
 Description: Work with 'Microsoft Foundry' from data-frame-oriented
@@ -34,7 +34,8 @@ Imports:
     magrittr,
     purrr,
     rlang,
-    tibble
+    tibble,
+    withr
 Suggests:
     AzureAuth,
     base64enc,
@@ -51,7 +52,6 @@ Suggests:
     testthat (>= 3.0.0),
     tidymodels,
     tidyr,
-    withr,
     yardstick
 Config/testthat/edition: 3
 Config/Needs/website: farach/onet2r

@@ -4,19 +4,29 @@
 \alias{foundry_cache_clear}
 \title{Clear the foundryR embedding cache}
 \usage{
-foundry_cache_clear(cache_dir = NULL)
+foundry_cache_clear(
+  cache_dir = NULL,
+  codebook = NULL,
+  type = if (is.null(codebook)) "embeddings" else "annotations"
+)
 }
 \arguments{
 \item{cache_dir}{Character. Cache directory. Defaults to the session's
 temporary embedding cache. Supply the same explicit directory used by
 \code{\link[=step_foundry_embed]{step_foundry_embed()}} to clear a persistent cache.}
+
+\item{codebook}{Optional \code{\link[=foundry_codebook]{foundry_codebook()}} to clear by hash.}
+
+\item{type}{Either \code{"embeddings"} (the default without a codebook)
+or \code{"annotations"}.}
 }
 \value{
 Invisibly, the number of cache files removed.
 }
 \description{
-Delete cached embeddings written by \code{\link[=step_foundry_embed]{step_foundry_embed()}} with
-\code{cache = "disk"}.
+By default delete cached embeddings written by \code{\link[=step_foundry_embed]{step_foundry_embed()}}.
+For persistent annotation entries, explicitly pass a codebook or
+\code{type = "annotations"}. Unrelated files are left alone.
 }
 \examples{
 local({

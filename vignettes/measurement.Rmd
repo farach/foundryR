@@ -1,0 +1,204 @@
+---
+title: "Measure repeatability and check labels against human review"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Measure repeatability and check labels against human review}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
+```
+
+Can a text-only AI materially help with a job task? A single yes or no can hide
+disagreement. We will rate twelve synthetic tasks three times each, inspect split
+votes and compare the resulting labels with six reference answers.
+
+The rendered example replays 36 labels and token counts from a live Azure run
+on synthetic text. The bundled review answers are synthetic too. They illustrate
+the mechanics of validation. Six examples cannot establish the model's accuracy
+in a workforce study. You can read the results offline. Running the displayed
+inference call yourself requires credentials and may incur charges.
+
+## Decide what counts before drawing the sample
+
+```{r codebook}
+library(foundryR)
+tasks <- read.csv(system.file("extdata", "tasks.csv", package = "foundryR"))
+book <- foundry_codebook(
+  "task-assistance", "1.0.0",
+  "Could a text-only AI materially assist with this task? Exclude incidental advice.",
+  foundry_schema(ai_applicable = schema_boolean()),
+  examples = list(list(text = "Summarize a note.", ai_applicable = TRUE))
+)
+```
+
+The hash identifies the instructions, schema, examples and version. If you
+change the rule after reading the results, make a new codebook and rerun the
+pilot. Keep a separate review set for evaluating the revised rule.
+
+## Pick records for review before looking at predictions
+
+```{r sample}
+review <- foundry_gold_design(tasks, 6, strata = group, seed = 42)
+review$record[c("stratum", "population", "selected", "seed")]
+review$sample[c("task_id", "task")]
+```
+
+Give the selected texts and coding rules to reviewers. Ask them to return an ID
+and one column per judgment. In this example the teaching answers stand in for
+that returned file. We match by ID so a different row order is safe.
+
+```{r reference}
+answers <- read.csv(system.file("extdata", "task-review.csv", package = "foundryR"))
+human <- review$sample
+human$ai_applicable <- answers$ai_applicable[match(human$task_id, answers$task_id)]
+```
+
+Proportional allocation can leave a small group unrepresented. Check the
+counts above. A separate list of split votes is useful for debugging. Selecting
+only those cases for validation would change the question the accuracy answers.
+
+## Plan the run and limit spending
+
+Use one deployment per run. Replace the name with a deployment available to
+you. The example uses a reasoning setting supported by this deployment. Omit
+it for models that do not support it. The temperature is left at the model
+default. The two prices below are illustrative USD **per token**. Enter the
+rates for your deployment and mode.
+
+```{r define-run}
+cache <- tempfile("task-pilot-")
+run_study <- function(dry_run = FALSE, max_requests = 36L) {
+  foundry_annotate(
+    tasks, task, book, model = "gpt-5-nano", id = task_id, reps = 3,
+    reasoning = list(effort = "minimal"), max_output_tokens = 256,
+    cache_dir = cache, dry_run = dry_run, max_requests = max_requests,
+    rates = c(input = 0.000001, output = 0.000002), budget_usd = 0.10
+  )
+}
+```
+
+```{r replay-setup, include = FALSE}
+# Build offline through the public transport and the same JSON parser used live.
+ratings <- read.csv(system.file("extdata", "task-ratings.csv", package = "foundryR"))
+stopifnot(identical(ratings$task_id, rep(tasks$task_id, each = 3L)),
+          identical(ratings$.rep, rep(1:3, nrow(tasks))))
+replay <- function(code) {
+  cursor <- 0L
+  mock <- function(req) {
+    cursor <<- cursor + 1L
+    stopifnot(cursor <= nrow(ratings))
+    row <- ratings[cursor, ]
+    label <- list(ai_applicable = row$ai_applicable)
+    item <- list(type = "output_text", text = as.character(jsonlite::toJSON(label, auto_unbox = TRUE)))
+    body <- list(id = paste0("example-", cursor), status = "completed",
+                 output = list(list(type = "message", content = list(item))),
+                 usage = list(input_tokens = row$.prompt_tokens,
+                              output_tokens = row$.completion_tokens))
+    httr2::response(headers = list("content-type" = "application/json"),
+                    body = charToRaw(jsonlite::toJSON(body, auto_unbox = TRUE)))
+  }
+  withr::with_envvar(c(AZURE_FOUNDRY_ENDPOINT = "https://example.openai.azure.com",
+                       AZURE_FOUNDRY_API_KEY = "example", AZURE_FOUNDRY_KEY = "example"),
+    withr::with_options(list(foundryR.sequential_requests = TRUE),
+      httr2::with_mocked_responses(mock, force(code))))
+}
+```
+
+```{r plan-code, eval = FALSE}
+run_study(dry_run = TRUE)
+```
+```{r plan, echo = FALSE}
+replay(run_study(dry_run = TRUE))
+```
+
+The dry run makes no requests. The input allowance uses bytes plus framing
+overhead and the output allowance uses the full per-request limit. The budget
+check happens before sending a request. Actual billing can differ, especially
+if a transport retry is needed. Configure provider spending controls separately.
+
+```{r real-code, eval = FALSE}
+ann <- run_study()
+again <- run_study(max_requests = 0)
+```
+```{r replay, echo = FALSE}
+ann <- replay(run_study())
+stopifnot(!any(ann$.error), identical(ann$ai_applicable, ratings$ai_applicable))
+again <- replay(run_study(max_requests = 0))
+stopifnot(all(again$.from_cache))
+```
+
+```{r inspect}
+ann[1:6, c("task_id", ".rep", "ai_applicable", ".error")]
+attr(ann, "failures")
+foundry_cache_status(cache, book)
+table(again$.from_cache)
+```
+
+Use a persistent directory for a longer study. Each completed chunk writes
+successful labels and usage to disk. A rerun retries only missing entries.
+The cache key includes the deployment, endpoint hash, codebook, settings,
+text hash and replicate number. Identical texts share a request within each
+replicate. Use `cache = FALSE` when duplicate texts should be independent.
+Changing `seed` starts a new cache namespace. It does not control model randomness.
+Sensitive labels still require protection. Clear just this codebook with
+`foundry_cache_clear(cache, codebook = book)`.
+
+## See where the model changes its mind
+
+```{r votes}
+votes <- foundry_consensus(ann)
+unstable <- votes[!votes$.stable, c("task_id", "ai_applicable", ".agreement")]
+merge(tasks[c("task_id", "task")], unstable, by = "task_id")
+```
+
+For "Arrange chairs for a reception", two calls returned yes and one returned
+no. With three draws, a two-to-one vote falls below the default 80% threshold.
+The label stays in the table with `.stable = FALSE`. Ties have no winning label.
+Missing ratings count against agreement and always flag the unit. For several
+fields, the lowest share determines the row flag.
+
+## Compare repeatability with human agreement
+
+```{r reliability}
+joined <- foundry_gold_join(votes, human)
+joined[!is.na(joined$ai_applicable_human),
+       c("task_id", "ai_applicable", "ai_applicable_human", ".stable")]
+rel <- foundry_reliability(ann, human, boot = 1000, seed = 42)
+print(rel)
+rel$confusion
+rel$per_class
+```
+
+Krippendorff's alpha measures repeatability across the three calls. Its interval
+resamples tasks with all their ratings together. Only units with two or more
+observed ratings contribute to alpha. For ordered categories, define the
+enum in rank order and use `level = "ordinal"`.
+
+Accuracy and Cohen's kappa compare the modal label with the review answer.
+The comparison includes split votes that have a unique winner. Check
+`rel$summary$reviewed` and `rel$summary$compared` for exclusions. The long
+confusion table shows observed pairs. Omitted cells have zero counts.
+High repeatability can coexist with consistently wrong labels.
+
+## Save what someone else needs to audit the run
+
+```{r provenance}
+prov <- foundry_provenance(ann, reliability = rel, gold = review)
+prov$usage
+cat(methods_paragraph(prov))
+paths <- write_provenance(prov, tempfile("task-study-"))
+tools::file_ext(paths)
+```
+
+Choose a permanent path such as `"study-01"` to keep the JSON record and
+Markdown paragraph. The record contains aggregate results, a schema and a hash
+of the endpoint. Check deployment names, schema descriptions and strata before
+sharing. Save the codebook, review file and annotation rows securely alongside
+the record so you can reproduce the analysis.
+
+For delayed processing, see [Batch annotation](files-batches.html). To
+compare a single set of labels with a reference, see
+[From text to defensible estimates](annotation-workflow.html).

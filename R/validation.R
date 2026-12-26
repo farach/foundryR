@@ -164,11 +164,15 @@ foundry_consistency <- function(text, schema, n = 3L, ...) {
 #' SHA-256 digest of the same canonical JSON serialization used by
 #' [foundry_codebook()].
 #'
-#' @param model Character. Model or deployment name.
-#' @param schema List. JSON Schema object.
-#' @param metadata List. Optional additional metadata.
-#'
-#' @return A one-row tibble.
+#' @param model Character deployment name or the original annotation as the first argument.
+#' @param schema List. JSON Schema object for the model-only form.
+#' @param metadata List. Optional additional metadata for the model-only form.
+#' @param ann Original [foundry_annotate()] result with all rows.
+#' @param reliability Optional [foundry_reliability()] result for the same run.
+#' @param gold Optional [foundry_gold_design()] or its record.
+#' @return With an annotation, an aggregate record for [write_provenance()].
+#'   Otherwise a one-row model and schema tibble. Review schema descriptions,
+#'   deployment names and strata before sharing a record.
 #' @export
 #'
 #' @examples
@@ -178,7 +182,24 @@ foundry_consistency <- function(text, schema, n = 3L, ...) {
 #'   schema = schema,
 #'   metadata = list(run = "pilot")
 #' )
-foundry_provenance <- function(model, schema, metadata = NULL) {
+foundry_provenance <- function(model = NULL, schema = NULL, metadata = NULL,
+                               ann = NULL, reliability = NULL, gold = NULL) {
+  if (inherits(model, "foundry_annotation")) {
+    if (!is.null(ann)) cli::cli_abort("Supply the annotation only once.")
+    ann <- model
+    model <- NULL
+    if (inherits(schema, "foundry_reliability") && is.null(reliability)) {
+      reliability <- schema
+      schema <- NULL
+    }
+  }
+  if (!is.null(ann)) {
+    if (!is.null(model) || !is.null(schema) || !is.null(metadata)) {
+      cli::cli_abort("Supply an annotation separately from model metadata.")
+    }
+    return(annotation_provenance(ann, reliability, gold))
+  }
+  if (!is.null(reliability) || !is.null(gold)) cli::cli_abort("Supply an annotation run.")
   foundry_check_character_scalar(model, "model")
   schema <- as_foundry_schema(schema)
   if (!is.null(metadata) && !is.list(metadata)) {

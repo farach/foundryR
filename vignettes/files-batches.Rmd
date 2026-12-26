@@ -204,6 +204,44 @@ extract_results |>
 
 This path is the one to use in a reproducible analysis. The original tibble stays in your project, and the service result is collected into the same row structure after the batch finishes.
 
+## Resume a measurement study
+
+Use `mode = "batch"` for repeated ratings with the same cache, budget and
+reliability workflow as [the measurement pilot](measurement.html). Each
+replicate needs a separate request. The example below uses the comments
+and schema defined above. It is shown without submitting a new Azure job.
+
+```{r study-plan, eval = TRUE}
+book <- foundry_codebook("course-comments", "1.0.0", course_instructions, course_schema)
+study <- function(dry_run = FALSE, endpoint = NULL) {
+  foundry_annotate(
+    comments, comment, book, id = comment_id, reps = 3,
+    model = "gpt-4.1-nano-batch", mode = "batch", max_requests = 18,
+    endpoint = endpoint, dry_run = dry_run
+  )
+}
+study(dry_run = TRUE, endpoint = "https://example.openai.azure.com")
+```
+
+```{r study-submit, eval = FALSE}
+job <- study()
+saveRDS(job, "course-batch.rds")
+
+# In a later session with the same resource configured
+job <- readRDS("course-batch.rds")
+foundry_annotate_status(job)
+ann <- foundry_annotate_collect(job)
+attr(ann, "failures")
+foundry_consensus(ann)
+foundry_reliability(ann, by = "sentiment", seed = 42)
+```
+
+The saved job includes study IDs, codebook examples and any cached ratings.
+Store it securely. Reconnect to the same resource with fresh credentials.
+Collection uses request IDs to match rows and reports missing responses as
+failures. Rerun `study(dry_run = TRUE)` to see how many uncached requests
+remain after collection. A second submission incurs charges for new requests.
+
 ## Clean up files
 
 Delete service files that are no longer needed. Keep the batch IDs, codebook version and schema with your analysis so the results can be traced.

@@ -394,8 +394,13 @@ foundry_embed_cached <- function(
 
 #' Clear the foundryR embedding cache
 #'
-#' Delete cached embeddings written by [step_foundry_embed()] with
-#' `cache = "disk"`.
+#' By default delete cached embeddings written by [step_foundry_embed()].
+#' For persistent annotation entries, explicitly pass a codebook or
+#' `type = "annotations"`. Unrelated files are left alone.
+#'
+#' @param codebook Optional [foundry_codebook()] to clear by hash.
+#' @param type Either `"embeddings"` (the default without a codebook)
+#'   or `"annotations"`.
 #'
 #' @param cache_dir Character. Cache directory. Defaults to the session's
 #'   temporary embedding cache. Supply the same explicit directory used by
@@ -412,7 +417,14 @@ foundry_embed_cached <- function(
 #'   saveRDS(c(1, 0, 0), file.path(cache_dir, "example.rds"))
 #'   foundry_cache_clear(cache_dir)
 #' })
-foundry_cache_clear <- function(cache_dir = NULL) {
+foundry_cache_clear <- function(cache_dir = NULL, codebook = NULL,
+                                type = if (is.null(codebook)) "embeddings" else "annotations") {
+  type <- match.arg(type, c("embeddings", "annotations"))
+  if (type == "annotations") {
+    files <- annotation_cache_files(cache_dir, codebook)
+    return(invisible(sum(file.remove(files))))
+  }
+  if (!is.null(codebook)) cli::cli_abort("Codebooks apply only to annotations.")
   cache_dir <- foundry_cache_dir(cache_dir)
   if (!dir.exists(cache_dir)) {
     return(invisible(0L))

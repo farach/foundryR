@@ -1,3 +1,12 @@
+# foundryR 1.2.0
+
+- `foundry_annotate()` rates each text against a versioned codebook. Preview requests and estimated costs, enforce request limits, supply per-token prices and resume successful ratings from a local JSON cache. Inspect entries with `foundry_cache_status()`.
+- Submit a measurement run with `mode = "batch"`, save the job and use `foundry_annotate_status()` and `foundry_annotate_collect()` in a later session. Both paths preserve failed ratings.
+- `foundry_consensus()` retains split votes with stability flags. `foundry_reliability()` estimates nominal or ordinal Krippendorff's alpha with a bootstrap over units and compares modal labels with human judgments.
+- `foundry_gold_design()` draws reproducible simple or proportional stratified samples. `foundry_gold_join()` validates human labels and aligns them by ID.
+- `foundry_provenance()` accepts an annotation run as well as the original model and schema arguments. Use `methods_paragraph()` and `write_provenance()` to save aggregate methods, usage and reliability results.
+- The new measurement vignette replays a synthetic job-task pilot offline.
+
 # foundryR 1.1.1
 
 - `foundry_extract_batch()` and `foundry_extract_batch_results()` verify the submitted records and schema before joining results, even after sorting. Set `id` to a unique record ID column in both calls or use all columns by default. Older positional batches require `legacy = TRUE` and the original rows in submission order.

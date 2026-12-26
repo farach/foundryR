@@ -1462,7 +1462,7 @@ foundry_preserve_schema_arrays <- function(x, name = NULL) {
       if (!is.null(nms) && nzchar(nms[[i]] %||% "")) {
         child_name <- nms[[i]]
       }
-      x[[i]] <- foundry_preserve_schema_arrays(x[[i]], child_name)
+      x[i] <- list(foundry_preserve_schema_arrays(x[[i]], child_name))
     }
     return(x)
   }

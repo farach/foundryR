@@ -4,17 +4,32 @@
 \alias{foundry_provenance}
 \title{Capture model and schema provenance}
 \usage{
-foundry_provenance(model, schema, metadata = NULL)
+foundry_provenance(
+  model = NULL,
+  schema = NULL,
+  metadata = NULL,
+  ann = NULL,
+  reliability = NULL,
+  gold = NULL
+)
 }
 \arguments{
-\item{model}{Character. Model or deployment name.}
+\item{model}{Character deployment name or the original annotation as the first argument.}
 
-\item{schema}{List. JSON Schema object.}
+\item{schema}{List. JSON Schema object for the model-only form.}
 
-\item{metadata}{List. Optional additional metadata.}
+\item{metadata}{List. Optional additional metadata for the model-only form.}
+
+\item{ann}{Original \code{\link[=foundry_annotate]{foundry_annotate()}} result with all rows.}
+
+\item{reliability}{Optional \code{\link[=foundry_reliability]{foundry_reliability()}} result for the same run.}
+
+\item{gold}{Optional \code{\link[=foundry_gold_design]{foundry_gold_design()}} or its record.}
 }
 \value{
-A one-row tibble.
+With an annotation, an aggregate record for \code{\link[=write_provenance]{write_provenance()}}.
+Otherwise a one-row model and schema tibble. Review schema descriptions,
+deployment names and strata before sharing a record.
 }
 \description{
 Create a one-row tibble that records the model, schema hash, package version,

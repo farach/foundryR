@@ -49,6 +49,8 @@ navbar:
           href: articles/getting-started.html
         - text: "---"
         - text: "Measure text"
+        - text: Repeatability and human review
+          href: articles/measurement.html
         - text: From text to defensible estimates
           href: articles/annotation-workflow.html
         - text: Document results as analysis data
@@ -271,6 +273,16 @@ reference:
       Validate LLM annotation against human labels, measure repeated-extraction
       consistency, and record reproducibility metadata.
     contents:
+      - foundry_annotate
+      - foundry_annotate_status
+      - foundry_cache_status
+      - foundry_consensus
+      - foundry_gold_design
+      - foundry_gold_join
+      - foundry_reliability
+      - report
+      - methods_paragraph
+      - write_provenance
       - foundry_agreement
       - foundry_consistency
       - foundry_codebook
@@ -331,6 +343,7 @@ articles:
   - title: Measure text
     navbar: ~
     contents:
+      - measurement
       - annotation-workflow
       - documents
       - files-batches

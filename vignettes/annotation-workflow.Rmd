@@ -25,6 +25,8 @@ Calls to Azure show output recorded from a live run, and setup code is shown but
 
 This article codes course evaluation comments for one primary theme and sentiment, then turns those labels into an estimate. The same pattern applies to interview transcripts, support tickets and open-ended survey answers. The sections below add, in order, a versioned codebook, readable labels, a check against hand codes, a stability check, an interval and a provenance record. A reviewer can ask about each one.
 
+For a study with repeated calls, use [Measure repeatability and check labels against human review](measurement.html). It shows how to draw a blinded sample, keep individual ratings and write a JSON record of the run. The example here starts with one set of labels.
+
 ## Start with a versioned codebook
 
 The codebook is the measurement instrument. It records the instructions, schema, examples and version that define what a label means.
