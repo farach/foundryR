@@ -1,5 +1,24 @@
 # Changelog
 
+## foundryR 1.3.0
+
+- [`foundry_estimate()`](https://farach.github.io/foundryR/reference/foundry_estimate.md)
+  estimates proportions and numeric means with PPI++ or fixed-weight PPI
+  using the optional ipd package. It reports both uncorrected means, the
+  adjusted estimate, uncertainty, prediction weight and sample counts.
+- [`foundry_to_ipd()`](https://farach.github.io/foundryR/reference/foundry_to_ipd.md)
+  matches human labels to model predictions by ID and prepares a stacked
+  table for regression. It keeps unstable votes flagged. Choose a
+  category with `positive` or average the replicates with
+  `collapse = "mean"`.
+- [`foundry_provenance()`](https://farach.github.io/foundryR/reference/foundry_provenance.md)
+  can record corrected estimates or ipd regression results. The methods
+  paragraph and JSON record include aggregate results without storing
+  individual labels.
+- The corrected inference vignette includes a reproducible offline study
+  of 2,400 synthetic tasks with 250 reviews. Existing annotation and
+  reliability functions continue to work without ipd.
+
 ## foundryR 1.2.0
 
 - [`foundry_annotate()`](https://farach.github.io/foundryR/reference/foundry_annotate.md)

@@ -15,7 +15,8 @@ foundry_provenance(
   metadata = NULL,
   ann = NULL,
   reliability = NULL,
-  gold = NULL
+  gold = NULL,
+  estimate = NULL
 )
 ```
 
@@ -52,6 +53,15 @@ foundry_provenance(
   [`foundry_gold_design()`](https://farach.github.io/foundryR/reference/foundry_gold_design.md)
   or its record.
 
+- estimate:
+
+  Optional
+  [`foundry_estimate()`](https://farach.github.io/foundryR/reference/foundry_estimate.md)
+  result, ipd fit, or a list with `method`, `formula` and optional named
+  `package_versions`. Supply this argument by name. Raw fits and
+  manually supplied metadata are summarized without storing training
+  rows or formula environments.
+
 ## Value
 
 With an annotation, an aggregate record for
@@ -71,5 +81,5 @@ foundry_provenance(
 #> # A tibble: 1 × 5
 #>   model      schema_hash        package_version captured_at         metadata    
 #>   <chr>      <chr>              <chr>           <dttm>              <list>      
-#> 1 gpt-5-nano 931e4a749545c6ad5… 1.2.0           2026-12-26 00:50:04 <named list>
+#> 1 gpt-5-nano 931e4a749545c6ad5… 1.3.0           2026-12-26 01:23:18 <named list>
 ```

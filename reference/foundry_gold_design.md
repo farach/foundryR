@@ -42,6 +42,6 @@ review$record
 #> # A tibble: 2 × 8
 #>   method          n strata  seed stratum population selected created            
 #>   <chr>       <int> <chr>  <int> <chr>        <int>    <int> <dttm>             
-#> 1 proportion…     4 group     42 office           3        2 2026-12-26 00:50:02
-#> 2 proportion…     4 group     42 field            3        2 2026-12-26 00:50:02
+#> 1 proportion…     4 group     42 office           3        2 2026-12-26 01:23:15
+#> 2 proportion…     4 group     42 field            3        2 2026-12-26 01:23:15
 ```

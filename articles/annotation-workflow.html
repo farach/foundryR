@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,7 @@
     <li><a class="dropdown-item" href="../articles/getting-started.html">Get started with foundryR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
+    <li><a class="dropdown-item" href="../articles/corrected-inference.html">Correct model-based estimates</a></li>
     <li><a class="dropdown-item" href="../articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
@@ -443,9 +444,15 @@ computed separately for each theme.</p>
 small sample, not from the model. This interval covers sampling error
 for the share of comments assigned each theme, given the labels as
 recorded. It does not cover systematic model mislabeling. That is what
-the hand-coded sample is for. If you need an estimate corrected with a
-validation sample, the CRAN package <code>ipd</code> is a useful pointer
-for inference on predicted data.</p>
+the hand-coded sample is for. To correct a category share, collect a
+random set of human judgments and use the original replicate table from
+<code><a href="../reference/foundry_annotate.html">foundry_annotate()</a></code>. For example, with a theme enum you can
+target the share of comments about assessment.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/foundry_estimate.html">foundry_estimate</a></span><span class="op">(</span><span class="va">ann</span>, <span class="va">human</span>, outcome <span class="op">=</span> <span class="st">"theme"</span>, positive <span class="op">=</span> <span class="st">"assessment"</span><span class="op">)</span></span></code></pre></div>
+<p>See <a href="corrected-inference.html">Correct model-based estimates
+with human review</a> for an executable study, including the assumptions
+behind the interval.</p>
 </div>
 <div class="section level2">
 <h2 id="record-provenance">Record provenance<a class="anchor" aria-label="anchor" href="#record-provenance"></a>
@@ -453,7 +460,7 @@ for inference on predicted data.</p>
 <p>The final estimate should carry the instrument and model that
 produced it. That record lets another analyst connect a table of
 estimates back to the exact schema.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">run_provenance</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_provenance.html">foundry_provenance</a></span><span class="op">(</span></span>
 <span>  model <span class="op">=</span> <span class="va">coding_model</span>,</span>
 <span>  schema <span class="op">=</span> <span class="va">course_codebook</span><span class="op">$</span><span class="va">schema</span>,</span>
@@ -469,7 +476,7 @@ estimates back to the exact schema.</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 4</span></span></span>
 <span><span class="co">#&gt;   model      schema_hash                     package_version captured_at        </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                           <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dttm&gt;</span>             </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.2.0           2026-12-26 <span style="color: #949494;">00:50:13</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.3.0           2026-12-26 <span style="color: #949494;">01:23:26</span></span></span></code></pre></div>
 <p>The codebook hash and schema hash are not substitutes for archiving
 the codebook. They are compact checks that the labels and report refer
 to the same instrument.</p>

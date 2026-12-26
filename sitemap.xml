@@ -5,6 +5,7 @@
 <url><loc>https://farach.github.io/foundryR/articles/api-support.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/audio.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/content-safety.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/articles/corrected-inference.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/documents.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/embeddings.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/evaluation-analysis.html</loc></url>
@@ -63,6 +64,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/foundry_embed.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_embed_batch.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_error_body.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_estimate.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_eval_create.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_eval_data_config.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_eval_delete.html</loc></url>
@@ -141,6 +143,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/foundry_similarity.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_speak.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_task_adherence.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_to_ipd.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_token_azure_cli.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_token_azure_identity.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_tool.html</loc></url>

@@ -372,9 +372,20 @@ With 10 comments, each interval is wide; the width comes from the small
 sample, not from the model. This interval covers sampling error for the
 share of comments assigned each theme, given the labels as recorded. It
 does not cover systematic model mislabeling. That is what the hand-coded
-sample is for. If you need an estimate corrected with a validation
-sample, the CRAN package `ipd` is a useful pointer for inference on
-predicted data.
+sample is for. To correct a category share, collect a random set of
+human judgments and use the original replicate table from
+[`foundry_annotate()`](https://farach.github.io/foundryR/reference/foundry_annotate.md).
+For example, with a theme enum you can target the share of comments
+about assessment.
+
+``` r
+
+foundry_estimate(ann, human, outcome = "theme", positive = "assessment")
+```
+
+See [Correct model-based estimates with human
+review](https://farach.github.io/foundryR/articles/corrected-inference.md)
+for an executable study, including the assumptions behind the interval.
 
 ## Record provenance
 
@@ -399,7 +410,7 @@ run_provenance |>
 #> # A tibble: 1 × 4
 #>   model      schema_hash                     package_version captured_at        
 #>   <chr>      <chr>                           <chr>           <dttm>             
-#> 1 gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.2.0           2026-12-26 00:50:13
+#> 1 gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.3.0           2026-12-26 01:23:26
 ```
 
 The codebook hash and schema hash are not substitutes for archiving the

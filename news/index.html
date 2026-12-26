@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,7 @@
     <li><a class="dropdown-item" href="../articles/getting-started.html">Get started with foundryR</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
+    <li><a class="dropdown-item" href="../articles/corrected-inference.html">Correct model-based estimates</a></li>
     <li><a class="dropdown-item" href="../articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
@@ -67,6 +68,16 @@
       <small>Source: <a href="https://github.com/farach/foundryR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.3.0" id="foundryr-130">foundryR 1.3.0<a class="anchor" aria-label="anchor" href="#foundryr-130"></a></h2>
+<ul><li>
+<code><a href="../reference/foundry_estimate.html">foundry_estimate()</a></code> estimates proportions and numeric means with PPI++ or fixed-weight PPI using the optional ipd package. It reports both uncorrected means, the adjusted estimate, uncertainty, prediction weight and sample counts.</li>
+<li>
+<code><a href="../reference/foundry_to_ipd.html">foundry_to_ipd()</a></code> matches human labels to model predictions by ID and prepares a stacked table for regression. It keeps unstable votes flagged. Choose a category with <code>positive</code> or average the replicates with <code>collapse = "mean"</code>.</li>
+<li>
+<code><a href="../reference/foundry_provenance.html">foundry_provenance()</a></code> can record corrected estimates or ipd regression results. The methods paragraph and JSON record include aggregate results without storing individual labels.</li>
+<li>The corrected inference vignette includes a reproducible offline study of 2,400 synthetic tasks with 250 reviews. Existing annotation and reliability functions continue to work without ipd.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.2.0" id="foundryr-120">foundryR 1.2.0<a class="anchor" aria-label="anchor" href="#foundryr-120"></a></h2>
 <ul><li>

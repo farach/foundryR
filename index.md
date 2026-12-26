@@ -76,6 +76,44 @@ cache directory and protect its contents as study data. The dollar cap
 checks estimated spend before requests. It cannot guarantee the final
 bill.
 
+## Correct a model-based estimate with human review
+
+A model can agree with itself and still label too many tasks positive.
+How much does that change the estimate? The package includes an offline
+simulation of 2,400 tasks, five ratings per task and a random review
+sample of 250. The simulation lets us check the answer against the full
+set of known outcomes.
+
+Install the optional [ipd
+package](https://cran.r-project.org/package=ipd) to fit the correction.
+The example runs locally without Azure credentials.
+
+``` r
+
+library(foundryR)
+study <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
+fit <- foundry_estimate(study$ann, study$human)
+fit[c("model_mean", "human_mean", "estimate", "conf.low", "conf.high")]
+#> # A tibble: 1 × 5
+#>   model_mean human_mean estimate conf.low conf.high
+#>        <dbl>      <dbl>    <dbl>    <dbl>     <dbl>
+#> 1      0.548      0.364    0.384    0.335     0.434
+study$simulation_mean
+#> [1] 0.4045833
+```
+
+The model alone put the share at 54.8%. The reviewers’ sample gave
+36.4%. Prediction-powered inference (PPI++) estimated **38.4%**, with a
+95% interval from **33.5% to 43.4%**. Across all simulated tasks the
+known share was 40.5%. Only the 250 sampled answers entered the fit.
+
+In your own study, use independent units, a random review sample and a
+fixed coding rule. Reviewing only disagreements would bias the
+comparison. The [corrected inference
+walkthrough](https://farach.github.io/foundryR/articles/corrected-inference.html)
+shows how to handle category shares, vote fractions and numeric means,
+fit a regression and save a methods record.
+
 ## Check one set of labels
 
 The package is built for workflows where model output becomes data you
@@ -138,8 +176,8 @@ estimates](https://farach.github.io/foundryR/articles/annotation-workflow.html).
   text, table cells, and source locations (experimental). See [Document
   results as analysis
   data](https://farach.github.io/foundryR/articles/documents.html).
-- Agreement and consistency helpers for measurement workflows with human
-  labels.
+- Agreement, repeatability and prediction-powered estimates of
+  proportions and means using human review.
 - Batch annotation through Azure Files and Batch APIs when you need
   lower-cost asynchronous runs.
 - Embeddings and pairwise similarity for search, semantic groups,
@@ -162,13 +200,16 @@ Install the released version from CRAN:
 install.packages("foundryR")
 ```
 
-For the 1.2.0 measurement workflow, install from GitHub until CRAN
-carries this version.
+For 1.3.0, install from GitHub until CRAN carries this version. The
+optional `ipd` dependency for corrected estimates requires R 4.4 or
+later.
 
 ``` r
 
 # install.packages("pak")
 pak::pak("farach/foundryR")
+# For corrected estimates
+install.packages("ipd")
 ```
 
 ## Quick start
@@ -289,6 +330,8 @@ checks, and tidymodels recipes.
 
 - [Get started with
   foundryR](https://farach.github.io/foundryR/articles/getting-started.html)
+- [Correct model-based estimates with human
+  review](https://farach.github.io/foundryR/articles/corrected-inference.html)
 - [Measure repeatability and check labels against human
   review](https://farach.github.io/foundryR/articles/measurement.html)
 - [From text to defensible

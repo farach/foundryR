@@ -224,6 +224,27 @@ Check `rel$summary$reviewed` and `rel$summary$compared` for exclusions.
 The long confusion table shows observed pairs. Omitted cells have zero
 counts. High repeatability can coexist with consistently wrong labels.
 
+## Prepare for a corrected estimate
+
+[`foundry_to_ipd()`](https://farach.github.io/foundryR/reference/foundry_to_ipd.md)
+matches the review file by ID and keeps one row per task. Inspect the
+split between reviewed and unreviewed tasks before fitting.
+
+``` r
+
+pilot <- foundry_to_ipd(ann, human)
+table(pilot$set_label, pilot$.stable)
+#>            
+#>             FALSE TRUE
+#>   labeled       2    4
+#>   unlabeled     2    4
+```
+
+This pilot has just six synthetic review answers selected by stratum.
+Use it to check the data layout. For a complete analysis with a larger
+random review sample, follow [Correct model-based estimates with human
+review](https://farach.github.io/foundryR/articles/corrected-inference.md).
+
 ## Save what someone else needs to audit the run
 
 ``` r
@@ -262,7 +283,7 @@ prov$usage
 #> $est_cost_usd
 #> [1] 0.004917
 cat(methods_paragraph(prov))
-#> We used foundryR 1.2.0 and deployment gpt-5-nano to annotate 12 units with codebook task-assistance v1.0.0. We planned 3 ratings per unit in realtime mode (temperature model default). 0 ratings failed or were missing. The human review set comprised 6 units (proportional stratified design). For ai_applicable, 12 of 12 units had paired ratings and 4 fell short of stability criteria. Unanimity was 66.7%. Nominal alpha was 0.567 (95.0% CI 0.136 to 0.891). We compared 6 of 6 reviews with modal labels. Accuracy was 0.833 and kappa was 0.667.
+#> We used foundryR 1.3.0 and deployment gpt-5-nano to annotate 12 units with codebook task-assistance v1.0.0. We planned 3 ratings per unit in realtime mode (temperature model default). 0 ratings failed or were missing. The human review set comprised 6 units (proportional stratified design). For ai_applicable, 12 of 12 units had paired ratings and 4 fell short of stability criteria. Unanimity was 66.7%. Nominal alpha was 0.567 (95.0% CI 0.136 to 0.891). We compared 6 of 6 reviews with modal labels. Accuracy was 0.833 and kappa was 0.667.
 paths <- write_provenance(prov, tempfile("task-study-"))
 tools::file_ext(paths)
 #> [1] "json" "md"
