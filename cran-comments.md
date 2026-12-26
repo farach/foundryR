@@ -21,8 +21,33 @@ removals by default.
 
 ## Release archive checks
 
-The updated archive is being rebuilt and checked. Results for the
-earlier 1.4.0 candidate do not apply to this revision.
+GitHub Actions built foundryR_1.4.0.tar.gz from
+`8342d4327ef8b8e0d8e566e4b6c96f2290f1b314`.
+The archive size is 2,101,387 bytes. Its SHA-256 is
+`40411371bd1e107d1d4bedf02ec25cfde89acab067807d57530827c60483fade`.
+
+All five GitHub jobs verified this checksum and completed R CMD check
+--as-cran --run-donttest with 0 errors, 0 warnings and 0 notes.
+
+- Ubuntu 26.04.1 x86_64, R 4.6.2 including the PDF manual.
+- Ubuntu 26.04.1 x86_64, R-devel (2026-12-23 r91149) and R 4.5.3.
+- Windows Server 2025 x86_64, R 4.6.2.
+- macOS 26.7.3 ARM64, R 4.6.2.
+
+[Source archive and check logs](https://github.com/farach/foundryR/actions/runs/51888757143)
+and [package tests and examples](https://github.com/farach/foundryR/actions/runs/51888739205).
+
+The same archive passed R CMD check --run-donttest --timings --no-manual
+locally on Windows x86_64 using R 4.6.1. There were 0 errors, 0 warnings
+and 0 notes. The archive audit verified the vignettes and excluded development
+files and private test fixtures.
+
+## Win-builder
+
+R-release accepted the archive above on 2026-12-26 at 03:15 UTC.
+The emailed report is pending verification. R-devel still has an
+earlier candidate with the same filename in its queue. Only results
+for the 2,101,387-byte archive above apply to this submission.
 
 ## Tests and examples
 
