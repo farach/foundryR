@@ -44,5 +44,5 @@ local({
   })
 })
 #> ✔ Endpoint set to <https://example.openai.azure.com>
-#> ✔ Endpoint stored in /tmp/RtmpuUtp0K/foundryR-config-191929892831.json
+#> ✔ Endpoint stored in /tmp/RtmpqUDGvy/foundryR-config-19fd1a65d738.json
 ```
