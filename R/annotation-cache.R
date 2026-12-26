@@ -20,16 +20,16 @@ annotation_cache_files <- function(cache_dir, codebook) {
     if (!grepl("^[a-f0-9]{64}$", codebook$hash)) cli::cli_abort("Invalid codebook hash.")
   }
   # Never follow links when enumerating records for automatic removal.
-  if (!dir.exists(root) || !isTRUE(Sys.readlink(root) == "")) return(character())
+  if (!isTRUE(fs::is_dir(root, follow = FALSE))) return(character())
   dirs <- if (is.null(codebook)) {
     list.files(root, "^[a-f0-9]{64}$", full.names = TRUE)
   } else {
     file.path(root, codebook$hash)
   }
-  dirs <- dirs[which(dir.exists(dirs) & Sys.readlink(dirs) == "")]
+  dirs <- dirs[which(fs::is_dir(dirs, follow = FALSE))]
   if (!length(dirs)) return(character())
   files <- list.files(dirs, "^[a-f0-9]{64}[.]json$", full.names = TRUE)
-  files[which(!dir.exists(files) & Sys.readlink(files) == "")]
+  files[which(fs::is_file(files, follow = FALSE))]
 }
 
 

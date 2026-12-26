@@ -31,7 +31,7 @@ measurement guide replays recorded ratings for synthetic text. The
 remaining studies and human labels are synthetic. Building the vignettes
 requires no resource names, authentication data or live requests.
 
-On Windows with R 4.6.1, 2,063 offline expectations passed with no
+On Windows with R 4.6.1, 2,068 offline expectations passed with no
 failures or warnings. Ten opt-in tests skipped offline passed in a
 separate Azure run. All 127 example topics passed the isolated check,
 including extended examples. Every standard example ran in under five

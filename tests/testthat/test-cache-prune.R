@@ -107,10 +107,23 @@ test_that("cache maintenance does not follow symbolic links", {
   x <- prune_fixture(outside, "study", 4, 0)
   local <- prune_fixture(root, "local", 4, 0, annotation_sha("local"))
   linked <- file.path(annotation_cache_root(root), study_book()$hash)
-  if (suppressWarnings(file.symlink(dirname(x), linked))) {
-    expect_equal(foundry_cache_prune(root, max_bytes = 0, dry_run = FALSE)$removed, 1)
-    expect_false(file.exists(local))
-    expect_true(file.exists(x))
-  }
+  # Windows permits junctions even where creating symlinks requires elevation.
+  make_link <- if (.Platform$OS.type == "windows") Sys.junction else file.symlink
+  expect_true(unname(make_link(dirname(x), linked)))
+  withr::defer(fs::link_delete(linked))
+  expect_equal(foundry_cache_prune(root, max_bytes = 0, dry_run = FALSE)$removed, 1)
+  expect_false(file.exists(local))
   expect_true(file.exists(x))
+  expect_equal(foundry_cache_clear(root, codebook = study_book()), 0)
+  expect_true(file.exists(x))
+
+  # Also exercise a native directory symlink on Windows hosts that allow it.
+  if (.Platform$OS.type == "windows") {
+    alias <- file.path(annotation_cache_root(root), annotation_sha("alias"))
+    if (suppressWarnings(file.symlink(dirname(x), alias))) {
+      withr::defer(fs::link_delete(alias))
+      expect_equal(foundry_cache_prune(root, max_bytes = 0, dry_run = FALSE)$removed, 0)
+      expect_true(file.exists(x))
+    }
+  }
 })

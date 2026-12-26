@@ -29,6 +29,7 @@ Imports:
     curl,
     digest,
     dplyr,
+    fs (>= 1.6.0),
     generics,
     httr2 (>= 1.1.1),
     jsonlite,
