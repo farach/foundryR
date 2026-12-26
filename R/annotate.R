@@ -40,6 +40,9 @@
 #' @param top_p Optional nucleus sampling parameter.
 #' @param endpoint,project_endpoint,api_key,token Connection arguments as in
 #'   [foundry_extract()]. Batch jobs require a resource endpoint.
+#' @details `.deployment` records the requested alias. `.model` and
+#'   `.model_version` reflect service metadata when present, otherwise NA.
+#'   Reusing an alias after a redeployment can return old cached labels.
 #' @return An annotation tibble with one row per unit and replicate, a
 #'   serializable batch job, or a one-row dry-run plan. Inspect
 #'   `attr(x, "failures")` for errors and `attr(x, "run_meta")` for settings.
@@ -70,7 +73,7 @@ foundry_annotate <- function(data, text, codebook, model = NULL, id = NULL,
   text_col <- rlang::as_name(rlang::ensym(text))
   id_expr <- rlang::enexpr(id)
   if (!is.data.frame(data) || !nrow(data) || anyDuplicated(names(data)) ||
-      !is.character(data[[text_col]]) || !is.null(dim(data[[text_col]]))) {
+        !is.character(data[[text_col]]) || !is.null(dim(data[[text_col]]))) {
     cli::cli_abort("Supply a non-empty data frame with a character text column.")
   }
   if (is.null(id_expr)) {
@@ -106,7 +109,7 @@ foundry_annotate <- function(data, text, codebook, model = NULL, id = NULL,
   }
   if (!is.null(rates)) {
     if (!is.numeric(rates) || !identical(sort(names(rates)), c("input", "output")) ||
-        any(!is.finite(rates) | rates < 0)) {
+          any(!is.finite(rates) | rates < 0)) {
       cli::cli_abort("Supply nonnegative per-token {.arg rates} named input and output.")
     }
   }
@@ -168,9 +171,26 @@ foundry_annotate <- function(data, text, codebook, model = NULL, id = NULL,
     }
   }
 
-  if (mode == "batch") {
+  annotate_backend(job, inputs, prompt, route, api_key, token, chunk_size, max_active)
+}
+
+
+# Internal dispatch keeps the planner and downstream measurement independent
+# of the code that issues requests. Never include credentials in the saved job.
+annotate_backend <- function(job, ...) {
+  UseMethod("annotate_backend")
+}
+
+
+#' @export
+annotate_backend.default <- function(job, inputs, prompt, route, api_key, token, chunk_size, max_active, ...) {
+  if (job$meta$mode == "batch") {
     return(annotation_submit(job, inputs, prompt, route$endpoint, api_key, token))
   }
+  i <- job$pending
+  codebook <- job$book
+  model <- job$meta$model
+  body <- job$meta$body
   for (group in split(seq_along(i), ceiling(seq_along(i) / chunk_size))) {
     rows <- do.call(foundry_extract, c(list(
       text = inputs[group], schema = codebook$schema, instructions = prompt,
@@ -181,7 +201,7 @@ foundry_annotate <- function(data, text, codebook, model = NULL, id = NULL,
     for (j in seq_along(group)) {
       k <- i[group[j]]
       job$rows[[k]] <- annotation_record(job, k, rows$.data[[j]], rows$raw_response[[j]],
-                                        rows$.error[j], rows$.error_msg[j])
+                                         rows$.error[j], rows$.error_msg[j])
     }
   }
   annotation_finish(job)

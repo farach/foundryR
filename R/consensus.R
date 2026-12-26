@@ -5,10 +5,18 @@ measurement_groups <- function(ann, collapsed = FALSE) {
     cli::cli_abort("Supply a non-empty annotation from {.fn foundry_annotate}.")
   }
   fields <- names(annotation_specs(book))
-  needed <- c(meta$id_col, fields, ".text_hash", ".model", ".codebook_hash")
+  needed <- c(meta$id_col, fields, ".text_hash", ".model", ".deployment", ".codebook_hash")
   if (!all(needed %in% names(ann)) || !all(ann$.codebook_hash %in% book$hash) ||
-      !all(ann$.model %in% meta$model)) {
+        !all(ann$.deployment %in% meta$model)) {
     cli::cli_abort("Use an intact annotation from one deployment and codebook.")
+  }
+  for (field in fields) {
+    values <- ann[[field]]
+    spec <- book$schema$properties[[field]]
+    if (!is.atomic(values) || !is.null(dim(values)) || is.object(values) ||
+          !all(vapply(unique(values[!is.na(values)]), annotation_scalar, logical(1), field = spec))) {
+      cli::cli_abort("Model ratings for {.field {field}} do not match the codebook.")
+    }
   }
   ids <- ann[[meta$id_col]]
   ix <- match(ids, unique(ids))
@@ -18,7 +26,7 @@ measurement_groups <- function(ann, collapsed = FALSE) {
     if (anyDuplicated(ix)) cli::cli_abort("Duplicate consensus ID.")
   } else {
     if (is.null(ann[[".rep"]]) || !all(ann$.rep %in% seq_len(meta$reps)) ||
-        anyDuplicated(data.frame(unit = ix, rep = ann$.rep))) {
+          anyDuplicated(data.frame(unit = ix, rep = ann$.rep))) {
       cli::cli_abort("Missing, invalid or duplicate replicate keys.")
     }
     if (anyDuplicated(unique(data.frame(unit = ix, hash = ann$.text_hash))$unit)) {
@@ -45,6 +53,10 @@ measurement_vote <- function(x, groups, threshold, unanimous = FALSE) {
     complete[i] <- length(y) == groups$meta$reps
     if (length(best) == 1L && (!unanimous || agreement[i] == 1)) values[i] <- levels[best]
   }
+  if (groups$meta$reps == 1L) {
+    return(list(values = values, agreement = rep(NA_real_, length(values)),
+                stable = rep(NA, length(values))))
+  }
   list(values = values, agreement = agreement,
        stable = complete & !is.na(values) & agreement >= threshold)
 }
@@ -60,7 +72,7 @@ measurement_vote <- function(x, groups, threshold, unanimous = FALSE) {
 #' @return An annotation tibble with one row per unit. The lowest agreement
 #'   across fields determines `.agreement`. Any missing replicate, unresolved
 #'   vote or share below the threshold sets `.stable` to false. All units stay
-#'   in the result. Agreement on one draw does not establish repeatability.
+#'   in the result. For one planned rating, agreement and stability are NA.
 #' @export
 #' @examples
 #' \dontrun{
@@ -75,7 +87,14 @@ foundry_consensus <- function(ann, method = c("majority", "unanimous"), ties = "
   g <- measurement_groups(ann)
   keep <- c(g$meta$id_col, ".text_hash", g$fields, ".model", ".deployment",
             ".temperature", ".codebook", ".codebook_version", ".codebook_hash")
+  if (".model_version" %in% names(ann)) keep <- c(keep, ".model_version")
   out <- ann[g$first, keep, drop = FALSE]
+  for (nm in intersect(c(".model", ".model_version"), keep)) {
+    out[[nm]] <- vapply(g$rows, function(i) {
+      ids <- unique(stats::na.omit(ann[[nm]][i]))
+      if (length(ids) == 1L) ids[[1]] else NA_character_
+    }, character(1))
+  }
   out$.agreement <- 1
   out$.stable <- TRUE
   for (field in g$fields) {

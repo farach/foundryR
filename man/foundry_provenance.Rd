@@ -30,7 +30,11 @@ foundry_provenance(
 \item{estimate}{Optional \code{\link[=foundry_estimate]{foundry_estimate()}} result, ipd fit, or a list
 with \code{method}, \code{formula} and optional named \code{package_versions}. Supply
 this argument by name. Raw fits and manually supplied metadata are
-summarized without storing training rows or formula environments.}
+summarized without storing training rows or formula environments.
+A raw fit must retain the original \code{\link[=foundry_to_ipd]{foundry_to_ipd()}} identifiers,
+outcomes, predictions, partition membership and metadata. Class summaries
+are shared only for booleans and predefined categories. Review variable
+names and factor levels in regression terms before sharing.}
 }
 \value{
 With an annotation, an aggregate record for \code{\link[=write_provenance]{write_provenance()}}.

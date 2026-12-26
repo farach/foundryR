@@ -51,6 +51,8 @@ navbar:
         - text: "Measure text"
         - text: Correct model-based estimates
           href: articles/corrected-inference.html
+        - text: Blind review and compare runs
+          href: articles/review-and-compare.html
         - text: Repeatability and human review
           href: articles/measurement.html
         - text: From text to defensible estimates
@@ -105,7 +107,12 @@ reference:
       - foundry_cache_status
       - foundry_consensus
       - foundry_gold_design
+      - foundry_gold_export
       - foundry_gold_join
+      - foundry_adjudicate
+      - foundry_compare
+      - foundry_validate_provenance
+      - measurement_plots
       - foundry_reliability
       - report
       - methods_paragraph
@@ -348,6 +355,7 @@ articles:
     navbar: ~
     contents:
       - measurement
+      - review-and-compare
       - corrected-inference
       - annotation-workflow
       - documents

@@ -32,6 +32,7 @@ test_that("provenance preserves methods and denominators without raw records", {
     cat(sub("foundryR [0-9.]+", "foundryR VERSION", methods_paragraph(p)), "\n", sep = "")
     json$created <- json$session <- NULL
     json$parameters$started <- json$parameters$finished <- NULL
+    json$gold$design_sha256 <- json$gold$sample_sha256 <- json$data$sha256 <- "HASH"
     json$model$endpoint_sha256 <- json$codebook$sha256 <- "HASH"
     cat(jsonlite::toJSON(json, auto_unbox = TRUE, pretty = TRUE, null = "null"), "\n", sep = "")
   })

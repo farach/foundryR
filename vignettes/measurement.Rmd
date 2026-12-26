@@ -52,8 +52,12 @@ that returned file. We match by ID so a different row order is safe.
 
 ```{r reference}
 answers <- read.csv(system.file("extdata", "task-review.csv", package = "foundryR"))
-human <- review$sample
-human$ai_applicable <- answers$ai_applicable[match(human$task_id, answers$task_id)]
+sheet <- tempfile(fileext = ".csv")
+foundry_gold_export(review, sheet, book)
+labels <- read.csv(sheet, colClasses = "character", na.strings = character())
+labels$ai_applicable <- answers$ai_applicable[match(labels$task_id, answers$task_id)]
+write.csv(labels, sheet, row.names = FALSE)
+human <- foundry_gold_import(sheet, review, book)
 ```
 
 Proportional allocation can leave a small group unrepresented. Check the
@@ -85,15 +89,15 @@ run_study <- function(dry_run = FALSE, max_requests = 36L) {
 ratings <- read.csv(system.file("extdata", "task-ratings.csv", package = "foundryR"))
 stopifnot(identical(ratings$task_id, rep(tasks$task_id, each = 3L)),
           identical(ratings$.rep, rep(1:3, nrow(tasks))))
-replay <- function(code) {
+replay <- function(code, rows = ratings, model = NULL) {
   cursor <- 0L
   mock <- function(req) {
     cursor <<- cursor + 1L
-    stopifnot(cursor <= nrow(ratings))
-    row <- ratings[cursor, ]
+    stopifnot(cursor <= nrow(rows))
+    row <- rows[cursor, ]
     label <- list(ai_applicable = row$ai_applicable)
     item <- list(type = "output_text", text = as.character(jsonlite::toJSON(label, auto_unbox = TRUE)))
-    body <- list(id = paste0("example-", cursor), status = "completed",
+    body <- list(model = model, id = paste0("example-", cursor), status = "completed",
                  output = list(list(type = "message", content = list(item))),
                  usage = list(input_tokens = row$.prompt_tokens,
                               output_tokens = row$.completion_tokens))
@@ -108,10 +112,10 @@ replay <- function(code) {
 ```
 
 ```{r plan-code, eval = FALSE}
-run_study(dry_run = TRUE)
+print(run_study(dry_run = TRUE), width = Inf)
 ```
 ```{r plan, echo = FALSE}
-replay(run_study(dry_run = TRUE))
+print(replay(run_study(dry_run = TRUE)), width = Inf)
 ```
 
 The dry run makes no requests. The input allowance uses bytes plus framing
@@ -141,7 +145,10 @@ Use a persistent directory for a longer study. Each completed chunk writes
 successful labels and usage to disk. A rerun retries only missing entries.
 The cache key includes the deployment, endpoint hash, codebook, settings,
 text hash and replicate number. Identical texts share a request within each
-replicate. Use `cache = FALSE` when duplicate texts should be independent.
+replicate. Shared draws (`.shared`) can make the units dependent, which
+violates the usual assumptions behind the bootstrap and corrected intervals.
+Use `cache = FALSE` to request separate draws. Repeated observations of
+the same underlying unit still need a design-aware analysis.
 Changing `seed` starts a new cache namespace. It does not control model randomness.
 Sensitive labels still require protection. Clear just this codebook with
 `foundry_cache_clear(cache, codebook = book)`.
@@ -158,7 +165,8 @@ For "Arrange chairs for a reception", two calls returned yes and one returned
 no. With three draws, a two-to-one vote falls below the default 80% threshold.
 The label stays in the table with `.stable = FALSE`. Ties have no winning label.
 Missing ratings count against agreement and always flag the unit. For several
-fields, the lowest share determines the row flag.
+fields, the lowest share determines the row flag. With one planned rating,
+the label remains usable but agreement and stability are unknown (`NA`).
 
 ## Compare repeatability with human agreement
 
@@ -183,6 +191,48 @@ The comparison includes split votes that have a unique winner. Check
 confusion table shows observed pairs. Omitted cells have zero counts.
 High repeatability can coexist with consistently wrong labels.
 
+```{r alpha, eval=requireNamespace("ggplot2", quietly = TRUE) && utils::packageVersion("ggplot2") >= "3.3.0", fig.width=5.5, fig.height=2.2, fig.alt="Repeatability estimate and a wide bootstrap interval for the four tasks in each of three groups."}
+plot(rel)
+```
+
+For multiple reviewers, see [Blind human review and compare annotation runs](review-and-compare.html).
+It shows how to check the original texts, resolve disagreements, and compare
+two deployments at different prices.
+
+## What happens on a fresh run?
+
+We repeated the same live pilot with an empty cache. Both recordings are
+bundled so this comparison runs offline. The first replay omits the returned
+model ID because it was not recorded. The second captured `gpt-5-nano`
+without a separate version. In a live analysis, run the same function with
+a new cache directory.
+
+```{r fresh-replay, include = FALSE}
+fresh_ratings <- read.csv(system.file("extdata", "task-repeat.csv", package = "foundryR"))
+stopifnot(identical(fresh_ratings$task_id, ratings$task_id),
+          identical(fresh_ratings$.rep, ratings$.rep))
+cache <- tempfile("fresh-pilot-")
+fresh <- replay(run_study(), fresh_ratings, "gpt-5-nano")
+stopifnot(!any(fresh$.from_cache), !any(fresh$.error))
+```
+
+```{r fresh-code, eval = FALSE}
+cache <- tempfile("fresh-pilot-")
+fresh <- run_study()
+```
+
+```{r fresh-compare, warning = FALSE}
+repeat_check <- foundry_compare(original = ann, fresh = fresh, human = human,
+                                boot = 0)
+repeat_check$summary[c("run", "alpha", "unstable", "compared", "accuracy")]
+repeat_check$pairs[c("paired", "agreement", "alpha")]
+```
+
+The first run matched five of six review answers, the repeat three of six.
+In the second run, alpha increased even as accuracy fell. The review sample
+is small and stratified. These unweighted results describe this pilot.
+They cannot identify why the predictions changed.
+
 ## Prepare for a corrected estimate
 
 `foundry_to_ipd()` matches the review file by ID and keeps one row per task.
@@ -194,7 +244,7 @@ table(pilot$set_label, pilot$.stable)
 ```
 
 This pilot has just six synthetic review answers selected by stratum.
-Use it to check the data layout. For a complete analysis with a larger
+Use it to check the data layout. `foundry_estimate()` rejects this design. For a complete analysis with a larger
 random review sample, follow [Correct model-based estimates with human review](corrected-inference.html).
 
 ## Save what someone else needs to audit the run
@@ -205,14 +255,29 @@ prov$usage
 cat(methods_paragraph(prov))
 paths <- write_provenance(prov, tempfile("task-study-"))
 tools::file_ext(paths)
+if (requireNamespace("jsonvalidate", quietly = TRUE) && utils::packageVersion("jsonvalidate") >= "1.5.0") {
+  stopifnot(foundry_validate_provenance(paths[1]))
+}
 ```
 
 Choose a permanent path such as `"study-01"` to keep the JSON record and
 Markdown paragraph. The record contains aggregate results, a schema and a hash
-of the endpoint. Check deployment names, schema descriptions and strata before
+of the endpoint. The record omits class rows for free-text and numeric responses.
+Check deployment names, schema descriptions and strata before
 sharing. Save the codebook, review file and annotation rows securely alongside
 the record so you can reproduce the analysis.
 
-For delayed processing, see [Batch annotation](files-batches.html). To
+## Limitations
+
+The three ratings share a deployment and instructions. High agreement does
+not establish validity, and a six-task review cannot establish subgroup
+accuracy. A seed selects a review sample or cache namespace. It cannot
+freeze a hosted model. Compare `.deployment` with `.model` and
+`.model_version`. The latter two are missing when the service omits them,
+as in this replay. After a deployment changes, start a fresh cache and
+keep the old outputs. The annotation transport currently targets Microsoft
+Foundry. You can analyze saved tables offline in R.
+
+For delayed processing, see [Batch annotation](https://farach.github.io/foundryR/articles/files-batches.html). To
 compare a single set of labels with a reference, see
-[From text to defensible estimates](annotation-workflow.html).
+[From text to defensible estimates](https://farach.github.io/foundryR/articles/annotation-workflow.html).

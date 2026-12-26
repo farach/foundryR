@@ -4,7 +4,14 @@
 \alias{foundry_gold_design}
 \title{Draw a blinded human review sample}
 \usage{
-foundry_gold_design(data, n, strata = NULL, seed = NULL)
+foundry_gold_design(
+  data,
+  n,
+  strata = NULL,
+  seed = NULL,
+  id = NULL,
+  text = NULL
+)
 }
 \arguments{
 \item{data}{Input data frame containing the original IDs and texts.}
@@ -14,6 +21,11 @@ foundry_gold_design(data, n, strata = NULL, seed = NULL)
 \item{strata}{Optional bare or quoted name of a non-missing stratum column.}
 
 \item{seed}{Optional nonnegative integer. A generated seed is recorded if omitted.}
+
+\item{id, text}{Bare or quoted names of the unique ID and source text columns.
+When omitted, a single conventional ID (id, unit, key or a name ending
+in _id) and text (text, task, comment or note) are detected. Specify both
+explicitly for export and import when names are ambiguous.}
 }
 \value{
 A list containing \code{sample} with a \code{.gold} flag and a \code{record} tibble.

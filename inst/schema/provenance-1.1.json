@@ -1,0 +1,659 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "foundryR annotation provenance 1.1",
+  "type": "object",
+  "properties": {
+    "provenance_version": {
+      "const": "1.1"
+    },
+    "created": { "$ref": "#/definitions/string" },
+    "codebook": {
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/definitions/string" },
+        "version": { "$ref": "#/definitions/string" },
+        "sha256": { "$ref": "#/definitions/sha256" },
+        "n_examples": { "$ref": "#/definitions/count" },
+        "schema": {
+          "type": "object",
+          "required": [
+            "type",
+            "properties",
+            "required",
+            "additionalProperties"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "sha256",
+        "n_examples",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/definitions/maybeString" },
+        "version": { "$ref": "#/definitions/maybeString" },
+        "observed": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  ".model": { "$ref": "#/definitions/maybeString" },
+                  ".model_version": { "$ref": "#/definitions/maybeString" }
+                },
+                "required": [
+                  ".model",
+                  ".model_version"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deployment": { "$ref": "#/definitions/string" },
+        "endpoint_sha256": { "$ref": "#/definitions/sha256" },
+        "api": { "$ref": "#/definitions/string" }
+      },
+      "required": [
+        "id",
+        "version",
+        "observed",
+        "deployment",
+        "endpoint_sha256",
+        "api"
+      ],
+      "additionalProperties": false
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "temperature": { "$ref": "#/definitions/maybeNumber" },
+        "reps": { "$ref": "#/definitions/positive" },
+        "seed": { "$ref": "#/definitions/maybeCount" },
+        "mode": {
+          "enum": [
+            "realtime",
+            "batch"
+          ]
+        },
+        "max_output_tokens": { "$ref": "#/definitions/positive" },
+        "reasoning": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "effort": { "$ref": "#/definitions/string" }
+              },
+              "required": [
+                "effort"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "top_p": { "$ref": "#/definitions/rate" },
+        "started": { "$ref": "#/definitions/string" },
+        "finished": { "$ref": "#/definitions/string" }
+      },
+      "required": [
+        "temperature",
+        "reps",
+        "seed",
+        "mode",
+        "max_output_tokens",
+        "reasoning",
+        "top_p",
+        "started",
+        "finished"
+      ],
+      "additionalProperties": false
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "n_units": { "$ref": "#/definitions/positive" },
+        "id_col": { "$ref": "#/definitions/string" },
+        "text_col": { "$ref": "#/definitions/string" },
+        "unit_hash_algo": {
+          "const": "sha256"
+        },
+        "sha256": { "$ref": "#/definitions/sha256" }
+      },
+      "required": [
+        "n_units",
+        "id_col",
+        "text_col",
+        "unit_hash_algo",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "gold": {
+      "anyOf": [
+        { "$ref": "#/definitions/gold" },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "usage": {
+      "type": "object",
+      "properties": {
+        "requests": { "$ref": "#/definitions/count" },
+        "cached": { "$ref": "#/definitions/count" },
+        "reused": { "$ref": "#/definitions/count" },
+        "failures": { "$ref": "#/definitions/count" },
+        "complete": {
+          "type": "boolean"
+        },
+        "prompt_tokens": { "$ref": "#/definitions/maybeCount" },
+        "completion_tokens": { "$ref": "#/definitions/maybeCount" },
+        "rates": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "output": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "input",
+                "output"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "est_cost_usd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "requests",
+        "cached",
+        "reused",
+        "failures",
+        "complete",
+        "prompt_tokens",
+        "completion_tokens",
+        "rates",
+        "est_cost_usd"
+      ],
+      "additionalProperties": false
+    },
+    "reliability": {
+      "anyOf": [
+        { "$ref": "#/definitions/reliability" },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "estimate": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        { "$ref": "#/definitions/manual" },
+        { "$ref": "#/definitions/regression" },
+        { "$ref": "#/definitions/estimate" }
+      ]
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "r_version": { "$ref": "#/definitions/string" },
+        "foundryR_version": { "$ref": "#/definitions/string" },
+        "os": { "$ref": "#/definitions/string" },
+        "locale": { "$ref": "#/definitions/string" }
+      },
+      "required": [
+        "r_version",
+        "foundryR_version",
+        "os",
+        "locale"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "provenance_version",
+    "created",
+    "codebook",
+    "model",
+    "parameters",
+    "data",
+    "gold",
+    "usage",
+    "reliability",
+    "estimate",
+    "session"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "maybeString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "maybeNumber": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "maybeCount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "positive": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rate": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "confidence": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1
+    },
+    "manual": {
+      "type": "object",
+      "properties": {
+        "method": { "$ref": "#/definitions/string" },
+        "formula": { "$ref": "#/definitions/string" },
+        "package_versions": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/definitions/string" }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "method",
+        "formula",
+        "package_versions"
+      ],
+      "additionalProperties": false
+    },
+    "regression": {
+      "type": "object",
+      "properties": {
+        "method": { "$ref": "#/definitions/string" },
+        "formula": { "$ref": "#/definitions/string" },
+        "package_versions": {
+          "type": "object",
+          "required": [
+            "ipd"
+          ],
+          "additionalProperties": { "$ref": "#/definitions/string" }
+        },
+        "model": { "$ref": "#/definitions/string" },
+        "n_labeled": { "$ref": "#/definitions/positive" },
+        "n_unlabeled": { "$ref": "#/definitions/positive" },
+        "outcome": { "$ref": "#/definitions/string" },
+        "positive": { "$ref": "#/definitions/maybeString" },
+        "collapse": { "$ref": "#/definitions/string" },
+        "threshold": { "$ref": "#/definitions/rate" },
+        "coefficients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": { "$ref": "#/definitions/string" },
+              "estimate": {
+                "type": "number"
+              },
+              "std.error": {
+                "type": "number"
+              },
+              "conf.low": {
+                "type": "number"
+              },
+              "conf.high": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "term",
+              "estimate",
+              "std.error",
+              "conf.low",
+              "conf.high"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "method",
+        "formula",
+        "package_versions",
+        "model",
+        "n_labeled",
+        "n_unlabeled",
+        "outcome",
+        "positive",
+        "collapse",
+        "threshold",
+        "coefficients"
+      ],
+      "additionalProperties": false
+    },
+    "estimate": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "enum": [
+            "ppi",
+            "ppi_plusplus"
+          ]
+        },
+        "formula": { "$ref": "#/definitions/string" },
+        "package_versions": {
+          "type": "object",
+          "required": [
+            "ipd"
+          ],
+          "additionalProperties": { "$ref": "#/definitions/string" }
+        },
+        "model": { "$ref": "#/definitions/string" },
+        "n_labeled": { "$ref": "#/definitions/positive" },
+        "n_unlabeled": { "$ref": "#/definitions/positive" },
+        "outcome": { "$ref": "#/definitions/string" },
+        "positive": { "$ref": "#/definitions/maybeString" },
+        "collapse": {
+          "enum": [
+            "majority",
+            "unanimous",
+            "mean"
+          ]
+        },
+        "threshold": { "$ref": "#/definitions/rate" },
+        "estimate": {
+          "type": "number"
+        },
+        "std.error": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "conf.low": {
+          "type": "number"
+        },
+        "conf.high": {
+          "type": "number"
+        },
+        "conf": { "$ref": "#/definitions/confidence" },
+        "lambda": {
+          "type": "number"
+        },
+        "model_mean": {
+          "type": "number"
+        },
+        "human_mean": {
+          "type": "number"
+        },
+        "model_se": {
+          "type": "number"
+        },
+        "human_se": {
+          "type": "number"
+        },
+        "n_unstable": { "$ref": "#/definitions/maybeCount" },
+        "n_incomplete": { "$ref": "#/definitions/count" },
+        "n_used": { "$ref": "#/definitions/positive" },
+        "diagnostic": { "$ref": "#/definitions/maybeString" }
+      },
+      "required": [
+        "method",
+        "formula",
+        "package_versions",
+        "model",
+        "n_labeled",
+        "n_unlabeled",
+        "outcome",
+        "positive",
+        "collapse",
+        "threshold",
+        "estimate",
+        "std.error",
+        "conf.low",
+        "conf.high",
+        "conf",
+        "lambda",
+        "model_mean",
+        "human_mean",
+        "model_se",
+        "human_se",
+        "n_unstable",
+        "n_incomplete",
+        "n_used",
+        "diagnostic"
+      ],
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "field": { "$ref": "#/definitions/string" },
+        "units": { "$ref": "#/definitions/positive" },
+        "paired": { "$ref": "#/definitions/count" },
+        "alpha": { "$ref": "#/definitions/maybeNumber" },
+        "lower": { "$ref": "#/definitions/maybeNumber" },
+        "upper": { "$ref": "#/definitions/maybeNumber" },
+        "valid_draws": { "$ref": "#/definitions/count" },
+        "pct_unanimous": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "unstable": { "$ref": "#/definitions/maybeCount" },
+        "unresolved": { "$ref": "#/definitions/count" },
+        "missing_reviews": { "$ref": "#/definitions/count" },
+        "excluded": { "$ref": "#/definitions/count" },
+        "reviewed": { "$ref": "#/definitions/count" },
+        "compared": { "$ref": "#/definitions/count" },
+        "accuracy": { "$ref": "#/definitions/rate" },
+        "kappa": { "$ref": "#/definitions/maybeNumber" }
+      },
+      "required": [
+        "field",
+        "units",
+        "paired",
+        "alpha",
+        "lower",
+        "upper",
+        "valid_draws",
+        "pct_unanimous",
+        "unstable",
+        "unresolved",
+        "missing_reviews",
+        "excluded",
+        "reviewed",
+        "compared",
+        "accuracy",
+        "kappa"
+      ],
+      "additionalProperties": false
+    },
+    "class": {
+      "type": "object",
+      "properties": {
+        "field": { "$ref": "#/definitions/string" },
+        "label": {
+          "type": "string"
+        },
+        "support": { "$ref": "#/definitions/count" },
+        "precision": { "$ref": "#/definitions/rate" },
+        "recall": { "$ref": "#/definitions/rate" },
+        "sensitivity": { "$ref": "#/definitions/rate" },
+        "specificity": { "$ref": "#/definitions/rate" }
+      },
+      "required": [
+        "field",
+        "label",
+        "support",
+        "precision",
+        "recall",
+        "sensitivity",
+        "specificity"
+      ],
+      "additionalProperties": false
+    },
+    "gold": {
+      "type": "object",
+      "properties": {
+        "n": { "$ref": "#/definitions/positive" },
+        "design": {
+          "enum": [
+            "simple random",
+            "proportional stratified",
+            "unspecified"
+          ]
+        },
+        "strata": { "$ref": "#/definitions/maybeString" },
+        "seed": { "$ref": "#/definitions/maybeCount" },
+        "design_sha256": {
+          "anyOf": [
+            { "$ref": "#/definitions/sha256" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_sha256": {
+          "anyOf": [
+            { "$ref": "#/definitions/sha256" },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stratum": {
+                "type": "string"
+              },
+              "population": { "$ref": "#/definitions/positive" },
+              "selected": { "$ref": "#/definitions/count" }
+            },
+            "required": [
+              "stratum",
+              "population",
+              "selected"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "n",
+        "design",
+        "strata",
+        "seed",
+        "design_sha256",
+        "sample_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "reliability": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "enum": [
+            "nominal",
+            "ordinal"
+          ]
+        },
+        "boot": { "$ref": "#/definitions/count" },
+        "conf": { "$ref": "#/definitions/confidence" },
+        "seed": { "$ref": "#/definitions/maybeCount" },
+        "threshold": { "$ref": "#/definitions/rate" },
+        "summary": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/summary" },
+          "minItems": 1
+        },
+        "per_class": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/class" },
+          "minItems": 0
+        },
+        "text": { "$ref": "#/definitions/string" }
+      },
+      "required": [
+        "level",
+        "boot",
+        "conf",
+        "seed",
+        "threshold",
+        "summary",
+        "per_class",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

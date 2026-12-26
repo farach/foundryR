@@ -13,12 +13,13 @@
     Code
       json$created <- json$session <- NULL
       json$parameters$started <- json$parameters$finished <- NULL
+      json$gold$design_sha256 <- json$gold$sample_sha256 <- json$data$sha256 <- "HASH"
       json$model$endpoint_sha256 <- json$codebook$sha256 <- "HASH"
       cat(jsonlite::toJSON(json, auto_unbox = TRUE, pretty = TRUE, null = "null"),
       "\n", sep = "")
     Output
       {
-        "provenance_version": "1.0",
+        "provenance_version": "1.1",
         "codebook": {
           "name": "tasks",
           "version": "1.0.0",
@@ -38,7 +39,14 @@
           }
         },
         "model": {
-          "id": "demo",
+          "id": null,
+          "version": null,
+          "observed": [
+            {
+              ".model": null,
+              ".model_version": null
+            }
+          ],
           "deployment": "demo",
           "endpoint_sha256": "HASH",
           "api": "resource"
@@ -56,12 +64,15 @@
           "n_units": 3,
           "id_col": "unit",
           "text_col": "text",
-          "unit_hash_algo": "sha256"
+          "unit_hash_algo": "sha256",
+          "sha256": "HASH"
         },
         "gold": {
           "n": 3,
           "design": "simple random",
           "strata": null,
+          "design_sha256": "HASH",
+          "sample_sha256": "HASH",
           "seed": 42,
           "counts": [
             {
@@ -99,7 +110,10 @@
               "valid_draws": 0,
               "pct_unanimous": 66.6667,
               "unstable": 1,
+              "unresolved": 0,
               "reviewed": 3,
+              "missing_reviews": 0,
+              "excluded": 0,
               "compared": 3,
               "accuracy": 0.6667,
               "kappa": 0.4

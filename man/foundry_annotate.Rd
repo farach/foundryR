@@ -100,6 +100,10 @@ With caching, identical texts within a replicate share one request. Set
 \code{cache = FALSE} for independent draws for duplicate texts. Cache files hold
 labels and usage. Protect them and saved jobs as study data. Change the
 seed namespace or clear entries if a deployment changes in place.
+
+\code{.deployment} records the requested alias. \code{.model} and
+\code{.model_version} reflect service metadata when present, otherwise NA.
+Reusing an alias after a redeployment can return old cached labels.
 }
 \examples{
 tasks <- data.frame(id = 1:2, text = c("Draft a memo", "Lift a box"))

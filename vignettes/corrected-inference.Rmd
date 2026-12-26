@@ -9,7 +9,7 @@ vignette: >
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
-has_ipd <- requireNamespace("ipd", quietly = TRUE)
+has_ipd <- requireNamespace("ipd", quietly = TRUE) && utils::packageVersion("ipd") >= "0.4.1"
 ```
 
 Suppose a model labels 55% of job tasks as suitable for help from a text-only
@@ -51,12 +51,13 @@ annotation rows. The following template assumes a table named `tasks` with
 columns `task_id` and `task` and a configured deployment.
 
 ```{r live-template, eval = FALSE}
-review <- foundry_gold_design(tasks, n = 250, seed = 42)
-# Give reviewers only the sampled IDs, texts and codebook.
+review <- foundry_gold_design(tasks, n = 250, seed = 42, id = task_id, text = task)
 book <- attr(ann, "codebook")
+foundry_gold_export(review, "review.csv", book)
+saveRDS(review, "review-design.rds")
 ann <- foundry_annotate(tasks, task, book, id = task_id, reps = 5,
                         max_requests = 12000)
-human <- read.csv("reviewed-tasks.csv")  # task_id and ai_applicable
+human <- foundry_gold_import("reviewed-tasks.csv", readRDS("review-design.rds"), book)
 ```
 
 ## Check the units behind the estimate
@@ -89,7 +90,8 @@ code stops the conversion. Reviewers can return the rows in any order.
 ```{r fit, eval = has_ipd}
 fit <- foundry_estimate(ann, human)
 fit[c("model_mean", "human_mean", "estimate", "std.error", "conf.low", "conf.high")]
-fit[c("lambda", "n_labeled", "n_unlabeled", "n_unstable")]
+fit[c("lambda", "n_labeled", "n_unlabeled", "n_used", "n_unstable", "n_incomplete")]
+fit$diagnostic
 ```
 
 The raw model share is **54.8%**. The human sample yields **36.4%**.
@@ -100,8 +102,10 @@ PPI++ estimates **38.4%** with a 95% confidence interval of **33.5% to
 study$simulation_mean
 ```
 
-The known share, 40.5%, falls inside this interval. One interval covering
-the answer does not establish coverage across studies.
+The population mixes two equally common groups with positive probabilities
+of 25% and 55%. The interval targets that population mean of 40.0%.
+The realized list of tasks has a share of 40.5%. This example fixes the
+group sizes for illustration. One study cannot establish interval coverage.
 
 ### Reconstruct the adjustment
 
@@ -185,6 +189,32 @@ In the ipd formula, `Y - f` identifies the human outcome and its prediction.
 ipd fits the adjustment internally. Separate intervals for two group means
 do not give an interval for their difference.
 
+## How much uncertainty is there?
+
+```{r intervals, eval=has_ipd && requireNamespace("ggplot2", quietly = TRUE) && utils::packageVersion("ggplot2") >= "3.3.0", fig.width=6, fig.height=3, fig.alt="The model-only mean exceeds both the review mean and the adjusted mean."}
+plot(fit)
+```
+
+The two uncorrected means use ordinary independent-sample normal intervals.
+The narrow model interval describes the average prediction. It omits
+classification bias. The corrected interval uses the ipd standard error.
+
+We also simulated 2,000 independent studies of 1,000 units each. The model
+detected 90% of positives in expectation. We varied prevalence (5% or 40%),
+false positive probability (5% or 30%) and review size (40 or 250).
+Each combination had 250 trials. The target was the generating prevalence.
+
+With 250 reviews, the absolute estimated PPI++ bias was below 0.3 percentage
+points in each scenario. Nominal 95% intervals covered the target in 93.6%
+to 96.4% of trials, with Monte Carlo standard errors of about 1.2 to 1.6
+percentage points. With 40 reviews at 5% prevalence, both scenarios had
+30 trials with no variation in the reviews. Those trials produced no
+interval. At the two false positive rates, 211 and 219 of 220 fitted
+intervals covered the target. Counting all 250 attempts, only 84.4% and
+87.6% of studies delivered a covering interval.
+The repository includes the simulation code and results for both methods
+in `maintainer/simulation-1.4.R` and `maintainer/simulation-1.4.csv`.
+
 ## Save the evidence
 
 ```{r evidence, eval = has_ipd}
@@ -195,8 +225,13 @@ tools::file_ext(paths)
 ```
 
 For the regression, pass `estimate = regression`. Keep the input tables, codebook
-and sampling record privately. The JSON file stores aggregate results and
-the method. Check variable and deployment names before sharing it.
+and sampling record privately. Save the joined covariates, transformations
+and regression confidence level with the script. The ipd fit does not retain
+the level as a separate setting. Linkage checks verify IDs, outcomes,
+predictions and review membership. They cannot verify external covariates.
+The JSON file stores aggregate results, the method, selected outcome and
+collapse rule. Check variable names, factor levels and deployment names
+before sharing it.
 
 ## When the correction is appropriate
 
@@ -208,6 +243,11 @@ on the same reviews, or count repeated tasks as independent observations.
 
 The wrapper fits an unweighted model. It does not calculate survey weights,
 stratified or cluster-robust variances, or finite-population corrections.
+A saved stratified design stops the unweighted fit. Use `foundry_to_ipd()`
+with a design-aware analysis. A plain table of labels without design metadata
+cannot establish random sampling. The diagnostic flags this case. Prefer
+[verified import](review-and-compare.html) over raw CSV input.
+
 For a stratified sample, inspect the sampling fractions and obtain an analysis
 that reflects the sampling design. With a small review sample or a rare
 category, the normal approximation can be poor. A proportion or interval

@@ -1,0 +1,170 @@
+---
+title: "Blind human review and compare annotation runs"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Blind human review and compare annotation runs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Would you pay more for the second deployment? To answer that question, compare
+both runs on the same tasks with the same independently reviewed answers.
+This example uses simulated ratings, prices and reviewer decisions throughout.
+It runs offline. No service calls are made.
+
+```{r setup, message=FALSE}
+library(foundryR)
+demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
+design <- foundry_gold_design(demo$tasks, 60, seed = 14, id = id, text = text)
+book <- demo$book
+book
+head(design$sample)
+has_plots <- requireNamespace("ggplot2", quietly = TRUE) && utils::packageVersion("ggplot2") >= "3.3.0"
+```
+
+When programming with column names, inject the strings with `!!`.
+Use `{{ column }}` in a wrapper that accepts a bare column name.
+
+```{r programming}
+key <- "id"
+body <- "text"
+again <- foundry_gold_design(demo$tasks, 60, id = !!key, text = !!body, seed = 14)
+stopifnot(identical(again$sample$id, design$sample$id))
+```
+
+In `foundry_gold_join()`, `by` names the ID column of the review table.
+In `foundry_reliability()` and `foundry_compare()` it selects a single
+outcome, for example `by = "help"`.
+
+## Give each reviewer a clean copy
+
+Draw the review sample before looking at model output. Store the design and
+codebook privately, for example with `saveRDS()`. Send reviewers the coding
+rules and separate copies of the blank CSV. Use the same rules for both runs.
+The file omits predictions and unrelated columns. It still contains IDs and
+source text. Use an approved location and remove sensitive information first.
+
+```{r export}
+one <- tempfile(fileext = ".csv")
+two <- tempfile(fileext = ".csv")
+foundry_gold_export(design, one, book)
+foundry_gold_export(design, two, book)
+sheet <- read.csv(one, colClasses = "character", na.strings = character())
+names(sheet)
+```
+
+Import all columns as text in the spreadsheet. Preserve the UTF-8 encoding,
+leading apostrophes and `.review_key`. Only fill the label columns. A boolean
+accepts TRUE or FALSE. Enum labels must match exactly. Here we simulate two
+returned sheets, including three disagreements and a different row order.
+
+```{r simulate}
+sheet$help <- startsWith(sheet$text, "Summarize")
+write.csv(sheet, one, row.names = FALSE)
+sheet$help[1:3] <- !sheet$help[1:3]
+write.csv(sheet[nrow(sheet):1, ], two, row.names = FALSE)
+```
+
+## Resolve disagreements without consulting predictions
+
+```{r adjudication}
+a <- foundry_gold_import(one, design, book)
+b <- foundry_gold_import(two, design, book)
+audit <- foundry_adjudicate(first = a, second = b)
+audit$agreement
+audit$disagreements
+cases <- merge(audit$unresolved, design$sample[c("id", "text")], by = "id")
+cases
+```
+
+The agreement table uses pairs of observed ratings. If a reviewer left a
+blank, import with `allow_missing = TRUE` to place it in the adjudication
+queue. The consensus table leaves every disputed cell missing until a
+decision is supplied. Keep the original sheets, decision log and rationale.
+A real adjudicator would read the texts and apply the written rule. Here
+the synthetic answer is known from the task prefix.
+
+```{r decision}
+cases$decision <- startsWith(cases$text, "Summarize")
+final <- foundry_adjudicate(first = a, second = b, decisions = cases)
+stopifnot(nrow(final$unresolved) == 0, identical(audit$agreement, final$agreement))
+human <- final$human
+head(human)
+```
+
+## Compare cost, repeatability and validity
+
+The two runs each contain three ratings per task. In a live study, call
+`foundry_annotate()` separately for each deployment, supplying the applicable
+per-token rates. See the [pilot](measurement.html) for spending limits.
+
+```{r compare}
+cmp <- foundry_compare(quick = demo$a, deep = demo$b, human = human,
+                       boot = 500, seed = 14)
+cmp$summary[c("run", "model", "usd_per_1000", "alpha", "unstable", "compared", "accuracy")]
+cmp$pairs[c("first", "second", "paired", "agreement", "alpha")]
+cmp$pairs[c("compared", "accuracy_diff", "lower", "upper")]
+```
+
+The first alpha measures repeatability *within* a deployment. The pairs table
+measures agreement *between* their modal labels. Both can be high when both
+models get the same cases wrong.
+
+The accuracy difference subtracts the second run's accuracy from the first
+on reviews with two resolved labels. Negative differences favor the second
+run. The 95% percentile interval resamples matched review IDs, keeping the
+two predictions and the review together. Check `compared` against the sample
+size. Missing predictions can change which cases enter each comparison.
+
+Here the first run trails by 8.3 percentage points. The interval spans zero,
+so these 60 reviews do not establish which deployment is more accurate.
+Use `cmp$pairs$interval_note` when there are too few pairs or no variation
+in paired differences. Stratified review samples give unweighted descriptions
+only, with no accuracy interval. The within-run alpha uses the full study.
+
+```{r cost, eval=has_plots, fig.width=6, fig.height=3.5, fig.alt="The simulated deep deployment costs more and agrees more often with reviewers."}
+plot(cmp)
+```
+
+The cost axis prices all ratings afresh, including cache hits. It answers
+a planning question. For estimated new request charges on the recorded run,
+inspect `foundry_provenance(demo$a)$usage`. Missing usage or prices leave
+the comparison cost unknown. The numbers here are illustrative.
+
+```{r inspect}
+rel <- foundry_reliability(demo$a, human, boot = 500, seed = 14)
+rel$per_class
+```
+
+```{r confusion, eval=has_plots, fig.width=6, fig.height=3.5, fig.alt="Counts of true and false predictions by human judgment for the quick run."}
+plot(rel, "confusion")
+```
+
+```{r agreement, eval=has_plots, fig.width=6, fig.height=3.5, fig.alt="Distribution of modal shares across three ratings per task."}
+plot(rel, "agreement")
+```
+
+## Save and check the record
+
+```{r record}
+record <- foundry_provenance(demo$a, rel, gold = design)
+files <- write_provenance(record, tempfile("quick-run-"))
+if (requireNamespace("jsonvalidate", quietly = TRUE) && utils::packageVersion("jsonvalidate") >= "1.5.0") {
+  stopifnot(foundry_validate_provenance(files[1]))
+}
+record$model
+```
+
+The versioned JSON schema checks the record structure. The R validator also
+checks totals and interval ordering. Hashes help detect accidental substitutions.
+Neither a hash nor a successful check establishes the quality of the labels.
+Keep the actual inputs, saved outputs and analysis code securely.
+
+## Limitations
+
+The comparison conditions on these fitted prompts and observed runs. It does
+not account for repeated model selection, clustered observations or reviewer
+bias. When choosing among prompts on this sample, reserve a fresh random
+sample for [corrected inference](corrected-inference.html). Matching field
+types and categories cannot establish that two prompts measure the same
+concept. Read both codebooks before interpreting any difference.

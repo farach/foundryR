@@ -174,6 +174,10 @@ foundry_consistency <- function(text, schema, n = 3L, ...) {
 #'   with `method`, `formula` and optional named `package_versions`. Supply
 #'   this argument by name. Raw fits and manually supplied metadata are
 #'   summarized without storing training rows or formula environments.
+#'   A raw fit must retain the original [foundry_to_ipd()] identifiers,
+#'   outcomes, predictions, partition membership and metadata. Class summaries
+#'   are shared only for booleans and predefined categories. Review variable
+#'   names and factor levels in regression terms before sharing.
 #' @return With an annotation, an aggregate record for [write_provenance()].
 #'   Otherwise a one-row model and schema tibble. Review schema descriptions,
 #'   deployment names and strata before sharing a record.

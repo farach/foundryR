@@ -1,0 +1,97 @@
+#' Validate an annotation record against its versioned JSON schema
+#'
+#' Checks the structure, counts and interval ordering of a version 1.1
+#' record with the optional jsonvalidate package. The draft-07 schema is
+#' installed at `system.file("schema", "provenance-1.1.json", package = "foundryR")`.
+#' This checks internal consistency. Keep the original study data to verify
+#' the hashes, analysis and sampling assumptions independently.
+#'
+#' @param prov An annotation [foundry_provenance()] result or the local path
+#'   of a JSON file written by [write_provenance()].
+#' @return Invisibly `TRUE` on success. Invalid records raise an error.
+#' @export
+#' @examples
+#' \donttest{
+#' if (requireNamespace("jsonvalidate", quietly = TRUE) && utils::packageVersion("jsonvalidate") >= "1.5.0") {
+#'   demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
+#'   record <- foundry_provenance(demo$a)
+#'   foundry_validate_provenance(record)
+#' }
+#' }
+foundry_validate_provenance <- function(prov) {
+  has_jsonvalidate <- requireNamespace("jsonvalidate", quietly = TRUE) &&
+    utils::packageVersion("jsonvalidate") >= "1.5.0"
+  if (!has_jsonvalidate) {
+    cli::cli_abort("Install {.pkg jsonvalidate} 1.5.0 or later to validate provenance.")
+  }
+  if (inherits(prov, "foundry_provenance")) {
+    json <- as.character(jsonlite::toJSON(unclass(prov), digits = NA, auto_unbox = TRUE,
+                                          na = "null", null = "null", POSIXt = "ISO8601"))
+  } else {
+    foundry_check_character_scalar(prov, "prov")
+    if (!file.exists(prov)) cli::cli_abort("Supply a local JSON file or an annotation record.")
+    json <- paste(readLines(prov, encoding = "UTF-8", warn = FALSE), collapse = "\n")
+  }
+  x <- jsonlite::parse_json(json, simplifyVector = FALSE)
+  if (!is.list(x) || !identical(x$provenance_version, "1.1")) {
+    cli::cli_abort("Expected an annotation record with provenance version 1.1.")
+  }
+  schema <- system.file("schema", "provenance-1.1.json", package = "foundryR", mustWork = TRUE)
+  valid <- jsonvalidate::json_validate(json, schema, engine = "ajv", verbose = TRUE)
+  if (!isTRUE(valid)) {
+    errors <- attr(valid, "errors")
+    path <- errors$instancePath %||% errors$dataPath
+    detail <- paste(utils::head(paste(path, errors$message), 3L), collapse = ", ")
+    cli::cli_abort("Record fails the provenance schema. {detail}")
+  }
+  n <- x$data$n_units
+  planned <- as.double(n) * x$parameters$reps
+  u <- x$usage
+  if (u$failures > planned || u$requests + u$cached + u$reused > planned ||
+        u$complete != (!is.null(u$prompt_tokens) && !is.null(u$completion_tokens))) {
+    cli::cli_abort("Inconsistent usage counts.")
+  }
+  g <- x$gold
+  if (!is.null(g)) {
+    missing <- is.null(g$counts) || is.null(g$design_sha256) || is.null(g$sample_sha256)
+    if (g$n > n || (g$design != "unspecified" && missing)) {
+      cli::cli_abort("Inconsistent review design.")
+    }
+    if (!is.null(g$counts)) {
+      sizes <- vapply(g$counts, function(z) z$population, numeric(1))
+      selected <- vapply(g$counts, function(z) z$selected, numeric(1))
+      if (sum(sizes) != n || sum(selected) != g$n || any(selected > sizes)) {
+        cli::cli_abort("Inconsistent stratum counts.")
+      }
+    }
+  }
+  for (s in x$reliability$summary) {
+    bounds <- c(s$lower, s$upper)
+    if ((s$valid_draws < 2 && length(bounds)) ||
+          (s$valid_draws >= 2 && (length(bounds) != 2L || s$lower > s$upper))) {
+      cli::cli_abort("Inconsistent reliability interval.")
+    }
+    if (s$units != n || s$paired > n || s$compared > s$reviewed || s$reviewed > (g$n %||% 0) ||
+          s$excluded != s$reviewed - s$compared || s$missing_reviews + s$reviewed > (g$n %||% 0) ||
+          s$unresolved > n || s$excluded > s$unresolved || s$valid_draws > x$reliability$boot ||
+          (s$unstable %||% 0) > n ||
+          (x$parameters$reps == 1 && (!is.null(s$unstable) || !is.null(s$pct_unanimous)))) {
+      cli::cli_abort("Inconsistent reliability counts.")
+    }
+  }
+  e <- x$estimate
+  for (term in e$coefficients) {
+    if (term$std.error < 0 || term$conf.low > term$conf.high) {
+      cli::cli_abort("Inconsistent coefficient interval or standard error.")
+    }
+  }
+  if (!is.null(e$n_labeled) && (e$n_labeled + e$n_unlabeled != n || !identical(e$n_labeled, g$n))) {
+    cli::cli_abort("Inconsistent estimate counts.")
+  }
+  if (!is.null(e$estimate) && (e$conf.low > e$estimate || e$conf.high < e$estimate ||
+                                 e$n_used != n || e$n_incomplete > n || (e$n_unstable %||% 0) > n ||
+                                 g$design == "proportional stratified")) {
+    cli::cli_abort("Inconsistent estimate or interval.")
+  }
+  invisible(TRUE)
+}

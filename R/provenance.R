@@ -18,14 +18,28 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
     if (!inherits(rel, "foundry_reliability") || !identical(rel$run, annotation_signature(ann))) {
       cli::cli_abort("Reliability must describe these same annotation rows.")
     }
+    # Free-text and continuous class labels can identify individual responses.
+    public <- vapply(book$schema$properties, function(s) {
+      s$type == "boolean" || !is.null(s$enum)
+    }, logical(1))
+    classes <- rel$per_class
+    if (nrow(classes)) classes <- classes[classes$field %in% names(public)[public], ]
     reliability <- list(level = rel$level, boot = rel$boot, conf = rel$conf,
                         seed = rel$seed, threshold = rel$threshold,
-                        summary = rel$summary, per_class = rel$per_class, text = report(rel))
+                        summary = rel$summary, per_class = classes, text = report(rel))
   }
   inference <- estimate_record(estimate, ann, rel)
   design <- gold %||% rel$gold %||% inference$gold %||% attr(ann, "gold_design")
   n_reviewed <- inference$record$n_labeled %||% rel$n_human
-  if (inherits(design, "foundry_gold_design")) design <- design$record
+  if (inherits(design, "foundry_gold_design")) {
+    review_check(design$sample, design$record$id_col[1], ann)
+    design <- design$record
+  }
+  sample_hash <- inference$sample_hash %||% rel$sample_hash
+  review_verify(design, sample_hash, ann)
+  if (!is.null(rel$sample_hash) && !identical(rel$sample_hash, sample_hash)) {
+    cli::cli_abort("Reliability and estimate describe different review samples.")
+  }
   if (!is.null(design)) {
     needed <- c("method", "n", "strata", "seed", "stratum", "population", "selected")
     if (!is.data.frame(design) || !all(needed %in% names(design)) ||
@@ -33,32 +47,53 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
           (!is.null(inference$record$n_labeled) && design$n[1] != n_reviewed)) {
       cli::cli_abort("Supply a gold design record for this population.")
     }
+    if (!is.null(inference$record$estimate) && any(design$method != "simple random")) {
+      cli::cli_abort("A stratified design cannot be attributed to an unweighted estimate.")
+    }
+    for (known in list(rel$gold, inference$gold)) {
+      if (!is.null(known) && !identical(design_hash(design), design_hash(known))) {
+        cli::cli_abort("Review sampling design differs from the analysis.")
+      }
+    }
     design <- list(n = design$n[1], design = design$method[1], strata = design$strata[1],
+                   design_sha256 = design_hash(design),
+                   sample_sha256 = design$sample_sha256[1],
                    seed = design$seed[1], counts = design[c("stratum", "population", "selected")])
   } else if (!is.null(n_reviewed)) {
-    design <- list(n = n_reviewed, design = "unspecified", strata = NULL, seed = NULL)
+    design <- list(n = n_reviewed, design = "unspecified", strata = NULL, seed = NULL,
+                   design_sha256 = NULL, sample_sha256 = sample_hash)
   }
   # Count each issued request once. Do not charge cached or shared rows.
+  if (!all(c(".from_cache", ".shared", ".created", ".error") %in% names(ann)) ||
+        anyNA(ann$.error) || anyNA(ann$.from_cache) || anyNA(ann$.shared)) {
+    cli::cli_abort("Supply the original usage and error columns for provenance.")
+  }
   sent <- !ann$.from_cache & !ann$.shared & !is.na(ann$.created)
-  input <- sum(ann$.prompt_tokens[sent])
-  output <- sum(ann$.completion_tokens[sent])
+  tokens <- function(column) {
+    if (!column %in% names(ann)) return(NA_real_)
+    sum(ann[[column]][sent])
+  }
+  input <- tokens(".prompt_tokens")
+  output <- tokens(".completion_tokens")
   complete <- sum(sent) == m$plan$requests && !anyNA(c(input, output))
   cost <- if (complete && !is.null(m$rates)) {
     input * m$rates[["input"]] + output * m$rates[["output"]]
   }
   structure(list(
-    provenance_version = "1.0", created = foundry_utc_now(),
+    provenance_version = "1.1", created = foundry_utc_now(),
     codebook = list(name = book$name, version = book$version, sha256 = book$hash,
                     n_examples = length(book$examples),
                     schema = foundry_preserve_schema_arrays(book$schema)),
-    model = list(id = m$model, deployment = m$model, endpoint_sha256 = m$endpoint_sha256,
+    model = list(id = observed_id(m, ".model"), version = observed_id(m, ".model_version"),
+                 observed = m$observed_models, deployment = m$model, endpoint_sha256 = m$endpoint_sha256,
                  api = m$api),
     parameters = list(temperature = m$body$temperature, reps = m$reps, seed = m$seed,
                       mode = m$mode, max_output_tokens = m$body$max_output_tokens,
                       reasoning = m$body$reasoning, top_p = m$body$top_p,
                       started = m$started, finished = m$finished),
     data = list(n_units = m$units, id_col = m$id_col, text_col = m$text_col,
-                unit_hash_algo = "sha256"),
+                unit_hash_algo = "sha256",
+                sha256 = review_hash(ann[[m$id_col]][g$first], ann$.text_hash[g$first])),
     gold = design,
     usage = list(requests = m$plan$requests, cached = m$plan$cached, reused = m$plan$reused,
                  failures = sum(ann$.error), complete = complete,
@@ -145,7 +180,8 @@ estimate_record <- function(estimate, ann, rel) {
     info <- attr(estimate, "foundry_ipd")
     keys <- c("outcome", "positive", "collapse", "threshold", "method", "estimate",
               "std.error", "conf.low", "conf.high", "conf", "lambda", "model_mean",
-              "human_mean", "n_labeled", "n_unlabeled", "n_unstable")
+              "human_mean", "model_se", "human_se", "n_labeled", "n_unlabeled", "n_unstable",
+              "n_incomplete", "n_used", "diagnostic")
     if (is.null(info) || nrow(estimate) != 1L || !all(keys %in% names(estimate))) {
       cli::cli_abort("Supply one complete {.fn foundry_estimate} result.")
     }
@@ -156,8 +192,17 @@ estimate_record <- function(estimate, ann, rel) {
   } else if (isS4(estimate) && inherits(estimate, "ipd")) {
     fit <- estimate
     info <- attr(fit@data_l, "foundry_ipd")
+    if (is.null(info$partitions) || !identical(info, attr(fit@data_u, "foundry_ipd")) ||
+          !identical(info$partitions$labeled, ipd_partition(fit@data_l, info$id_col)) ||
+          !identical(info$partitions$unlabeled, ipd_partition(fit@data_u, info$id_col))) {
+      cli::cli_abort(c(
+        "Cannot verify ipd fit against the original {.fn foundry_to_ipd} rows.",
+        "i" = "For an external fit, supply a list of method and formula metadata instead."
+      ))
+    }
     record <- list(
-      method = fit@method, model = fit@model,
+      method = fit@method, model = fit@model, outcome = info$outcome,
+      positive = info$positive, collapse = info$collapse, threshold = info$threshold,
       formula = deparse1(fit@formula),
       n_labeled = nrow(fit@data_l), n_unlabeled = nrow(fit@data_u),
       package_versions = list(ipd = as.character(utils::packageVersion("ipd"))),
@@ -200,7 +245,7 @@ estimate_record <- function(estimate, ann, rel) {
       cli::cli_abort("Reliability and estimate use different human ratings.")
     }
   }
-  list(record = record, gold = info$gold)
+  list(record = record, gold = info$gold, sample_hash = info$sample_hash)
 }
 
 
@@ -211,11 +256,23 @@ estimate_paragraph <- function(x) {
   method <- if (x$method == "ppi_plusplus") "PPI++" else "PPI"
   outcome <- x$outcome
   if (!is.na(x$positive)) outcome <- paste(outcome, "=", x$positive)
+  details <- if (is.na(x$n_unstable)) {
+    "Stability was not assessed."
+  } else {
+    sprintf("We retained %d unstable units.", x$n_unstable)
+  }
+  if (!is.na(x$diagnostic)) details <- paste(details, x$diagnostic)
   sprintf(
     paste("Using %s in ipd %s with %d reviewed and %d unreviewed units,",
           "we estimated a mean of %.4f for %s (%.1f%% confidence interval %.4f to %.4f).",
-          "The prediction weight was %.3f. We retained %d unstable units."),
+          "The prediction weight was %.3f. %s"),
     method, x$package_versions$ipd, x$n_labeled, x$n_unlabeled, x$estimate, outcome,
-    100 * x$conf, x$conf.low, x$conf.high, x$lambda, x$n_unstable
+    100 * x$conf, x$conf.low, x$conf.high, x$lambda, details
   )
+}
+
+
+observed_id <- function(meta, field) {
+  values <- unique(stats::na.omit(meta$observed_models[[field]]))
+  if (length(values) == 1L) values[[1]] else NULL
 }

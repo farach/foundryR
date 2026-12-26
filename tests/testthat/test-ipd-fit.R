@@ -59,7 +59,10 @@ test_that("real fits handle uninformative predictions, tied votes, and numeric v
   design <- foundry_gold_design(data.frame(unit = 1:8, group = rep(1:2, 4)), 4, group, 42)
   gold <- design$sample
   gold$help <- 1:4
-  expect_warning(foundry_estimate(values, gold, collapse = "mean"), "stratification")
+  expect_error(foundry_estimate(values, gold, collapse = "mean"), "stratified")
+  external <- data.frame(unit = gold$unit, help = gold$help)
+  unweighted <- foundry_estimate(values, external, collapse = "mean")
+  expect_error(foundry_provenance(values, estimate = unweighted, gold = design), "stratified")
   expect_error(foundry_estimate(values, gold[-1, ], collapse = "mean"), "recorded design")
 })
 
@@ -73,6 +76,8 @@ test_that("estimate provenance links the run, reviews and aggregate results", {
   fit <- foundry_estimate(ann, human)
   rel <- foundry_reliability(ann, human, boot = 0)
   prov <- foundry_provenance(ann, rel, estimate = fit)
+  substitute <- foundry_gold_design(study$features, 250, seed = 43)
+  expect_error(foundry_provenance(ann, estimate = fit, gold = substitute), "sample")
   expect_identical(prov$estimate$method, "ppi_plusplus")
   expect_equal(prov$estimate$estimate, fit$estimate)
   expect_identical(prov$estimate$package_versions$ipd, as.character(packageVersion("ipd")))
@@ -103,6 +108,19 @@ test_that("adapter produces the documented stacked data for real ipd regression"
   expect_equal(nrow(fit@data_l), 250)
   expect_equal(nrow(fit@data_u), 2150)
   prov <- foundry_provenance(study$ann, estimate = fit)
+  if (requireNamespace("jsonvalidate", quietly = TRUE) && utils::packageVersion("jsonvalidate") >= "1.5.0") {
+    expect_true(foundry_validate_provenance(prov))
+    bad <- prov
+    bad$estimate$coefficients$conf.high <- -10
+    expect_error(foundry_validate_provenance(bad), "coefficient")
+  }
+  changed <- fit
+  changed@data_u$f[1] <- 10
+  expect_error(foundry_provenance(study$ann, estimate = changed), "verify ipd")
+  attr(changed@data_l, "foundry_ipd") <- NULL
+  expect_error(foundry_provenance(study$ann, estimate = changed), "verify ipd")
+  expect_equal(prov$estimate$outcome, "ai_applicable")
+  expect_equal(prov$estimate$collapse, "majority")
   expect_equal(prov$estimate$formula, "Y - f ~ office")
   expect_equal(prov$estimate$coefficients$term, c("(Intercept)", "office"))
   expect_false(any(c("data_l", "data_u", "fit") %in% names(prov$estimate)))

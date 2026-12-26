@@ -17,12 +17,17 @@
 #'   [foundry_gold_join()].
 #' @param by Optional character name of one codebook field to analyze.
 #' @param level Nominal or ordinal measurement.
-#' @param boot Number of bootstrap draws. Set to zero to skip intervals.
+#' @param boot Number of bootstrap draws. Use zero to skip intervals or
+#'   at least two. Inspect `valid_draws`. An alpha interval requires at least
+#'   two finite draws. Use many more for a stable percentile interval.
 #' @param conf Confidence level strictly between zero and one.
 #' @param seed Optional integer seed for resampling units.
 #' @param threshold Stability threshold as in [foundry_consensus()].
 #' @return A `foundry_reliability` list with `summary`, `per_class` and
 #'   `confusion` tibbles and resampling metadata. Undefined statistics are NA.
+#'   The summary counts unresolved modal predictions across all units,
+#'   missing reviews within the review set, and observed reviews excluded
+#'   from comparisons because the prediction was unresolved.
 #' @importFrom rlang .data
 #' @references Krippendorff, K. (2011). Computing Krippendorff's
 #'   Alpha-Reliability. Cohen, J. (1960). A coefficient of agreement
@@ -40,6 +45,7 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
   g <- measurement_groups(ann)
   level <- match.arg(level)
   boot <- measurement_integer(boot, "boot", 0)
+  if (boot == 1L) cli::cli_abort("Use zero or at least two bootstrap draws.")
   measurement_number(conf, "conf", 0, 1)
   if (conf == 0 || conf == 1) cli::cli_abort("Use a confidence level strictly between 0 and 1.")
   measurement_number(threshold, "threshold", 0, 1)
@@ -49,9 +55,12 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
     if (!by %in% fields) cli::cli_abort("Unknown label {.field {by}}.")
     fields <- by
   }
+  if (length(g$rows) != g$meta$units || any(lengths(g$rows) != g$meta$reps)) {
+    cli::cli_abort("Supply the full annotation, including failed ratings.")
+  }
   if (!is.null(human)) joined <- foundry_gold_join(ann, human)
   if (boot || !is.null(seed)) seed <- measurement_seed(seed)
-  summaries <- classes <- matrices <- list()
+  summaries <- classes <- matrices <- agreements <- list()
   for (field in fields) {
     x <- ann[[field]]
     spec <- g$book$schema$properties[[field]]
@@ -80,16 +89,22 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
       field = field, units = length(g$rows), paired = stat$paired, alpha = stat$value,
       lower = stat$limits[1], upper = stat$limits[2], valid_draws = stat$valid,
       pct_unanimous = 100 * mean(vote$agreement == 1), unstable = sum(!vote$stable),
-      reviewed = sum(!is.na(truth)), compared = cmp$n, accuracy = cmp$accuracy, kappa = cmp$kappa
+      unresolved = sum(is.na(vote$values)), reviewed = sum(!is.na(truth)),
+      missing_reviews = (nrow(human) %||% 0L) - sum(!is.na(truth)),
+      excluded = sum(!is.na(truth)) - cmp$n,
+      compared = cmp$n, accuracy = cmp$accuracy, kappa = cmp$kappa
     )
     classes[[field]] <- cmp$classes
     matrices[[field]] <- cmp$confusion
+    agreements[[field]] <- vote$agreement
   }
   structure(list(
     summary = dplyr::bind_rows(summaries), per_class = dplyr::bind_rows(classes),
     confusion = dplyr::bind_rows(matrices), level = level, boot = boot, conf = conf,
     seed = seed, threshold = threshold, run = annotation_signature(ann),
     gold = attr(human, "gold_design"), n_human = nrow(human),
+    sample_hash = if (!is.null(human)) review_hash(human[[g$meta$id_col]]),
+    agreement = agreements,
     reviews = review_signatures(human, g$meta$id_col, fields)
   ), class = "foundry_reliability")
 }
@@ -140,7 +155,7 @@ measurement_alpha <- function(code, unit, units, level, boot, conf, seed) {
     }))
     draws <- draws[is.finite(draws)]
     result$valid <- length(draws)
-    if (length(draws)) {
+    if (length(draws) >= 2L) {
       result$limits <- stats::quantile(draws, c(1 - conf, 1 + conf) / 2, names = FALSE)
     }
   }
@@ -195,7 +210,7 @@ report <- function(x) {
   if (!inherits(x, "foundry_reliability")) cli::cli_abort("Expected a reliability result.")
   paste(vapply(seq_len(nrow(x$summary)), function(i) {
     r <- x$summary[i, ]
-    interval <- if (r$valid_draws) {
+    interval <- if (r$valid_draws >= 2L) {
       sprintf(" (%.1f%% CI %.3f to %.3f)", 100 * x$conf, r$lower, r$upper)
     } else {
       ""
@@ -205,6 +220,9 @@ report <- function(x) {
     text <- sprintf(paste("For %s, %d of %d units had paired ratings and %d fell short of stability criteria.",
                           "Unanimity was %.1f%%. %s alpha was %s."),
                     r$field, r$paired, r$units, r$unstable, r$pct_unanimous, level, value)
+    if (is.na(r$unstable)) {
+      text <- sprintf("For %s, repeatability was not assessed because only one rating was planned.", r$field)
+    }
     if (r$reviewed) {
       kappa <- if (is.na(r$kappa)) "undefined" else sprintf("%.3f", r$kappa)
       if (r$compared) {

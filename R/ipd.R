@@ -58,10 +58,9 @@ foundry_to_ipd <- function(ann, human, outcome = NULL,
   if (!nrow(human) || anyNA(human[[outcome]])) {
     cli::cli_abort("Supply complete human labels for reviewed IDs only.")
   }
+  review_check(human, id, ann)
   joined <- foundry_gold_join(ann, human[c(id, outcome)])
   values <- ann[[outcome]]
-  valid <- vapply(values, function(x) is.na(x) || annotation_scalar(x, spec), logical(1))
-  if (!all(valid)) cli::cli_abort("Model ratings do not match the chosen codebook field.")
   vote <- measurement_vote(values, g, threshold, collapse == "unanimous")
   encode <- function(x) {
     if (is.null(positive)) as.numeric(x) else as.numeric(x == positive)
@@ -81,15 +80,20 @@ foundry_to_ipd <- function(ann, human, outcome = NULL,
   out <- tibble::tibble(
     id = ann[[id]][g$first], Y = truth, f = prediction,
     set_label = ifelse(is.na(truth), "unlabeled", "labeled"),
-    .agreement = vote$agreement, .stable = vote$stable, .model = g$meta$model,
+    .agreement = vote$agreement, .stable = vote$stable, .model = observed_id(g$meta, ".model") %||% NA_character_,
+    .deployment = g$meta$model,
     .codebook_hash = g$book$hash
   )
   names(out)[1] <- id
   attr(out, "foundry_ipd") <- list(
     run = annotation_signature(ann), id_col = id, outcome = outcome,
     positive = positive, collapse = collapse, threshold = threshold,
-    gold = attr(human, "gold_design"),
-    reviews = review_signatures(human, id, outcome)
+    n_incomplete = sum(tabulate(g$index[is.na(values)], nbins = length(g$rows)) > 0L),
+    binary = spec$type %in% c("boolean", "string"),
+    sample_hash = review_hash(human[[id]]), gold = attr(human, "gold_design"),
+    reviews = review_signatures(human, id, outcome),
+    partitions = list(labeled = ipd_partition(out[!is.na(truth), ], id),
+                      unlabeled = ipd_partition(out[is.na(truth), ], id))
   )
   out
 }
@@ -116,13 +120,17 @@ foundry_to_ipd <- function(ann, human, outcome = NULL,
 #' @return A one-row tibble with model-only and human-only means, corrected
 #'   estimate, standard error, two-sided interval, prediction weight
 #'   (`lambda`), counts and settings. Supply it as `estimate` to
-#'   [foundry_provenance()].
+#'   [foundry_provenance()]. Inspect `diagnostic` for small groups (below 30),
+#'   rare classes (below 10 reviews), incomplete ratings, constant predictions
+#'   or missing design metadata. These are screening heuristics. `n_used`
+#'   counts all units and `n_incomplete` counts units missing ratings.
+#'   Known stratified designs require a separate design-aware analysis.
 #' @references Angelopoulos, Duchi and Zrnic (2023). PPI++: Efficient
 #'   Prediction-Powered Inference. \doi{10.48550/arXiv.2311.01453}.
 #' @export
 #' @examples
 #' \donttest{
-#' if (requireNamespace("ipd", quietly = TRUE)) {
+#' if (requireNamespace("ipd", quietly = TRUE) && utils::packageVersion("ipd") >= "0.4.1") {
 #'   study <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
 #'   fit <- foundry_estimate(study$ann, study$human)
 #'   fit[c("model_mean", "human_mean", "estimate", "conf.low", "conf.high")]
@@ -158,16 +166,60 @@ foundry_estimate <- function(ann, human, outcome = NULL,
       cli::cli_abort("The review sample does not match its recorded design.")
     }
     if (any(design$method != "simple random")) {
-      cli::cli_warn("This unweighted interval ignores stratification. Check sampling fractions and assumptions.")
+      cli::cli_abort(c(
+        "Unweighted inference does not support a stratified design.",
+        "i" = "Use {.fn foundry_to_ipd} to prepare data for a design-aware analysis."
+      ))
     }
   }
   if (!ipd_available()) {
     cli::cli_abort(c(
-      "Corrected estimation requires the optional {.pkg ipd} package.",
+      "Corrected estimation requires the optional {.pkg ipd} package (>= 0.4.1).",
       "i" = "Install it with {.code install.packages('ipd')} or export with {.fn foundry_to_ipd}."
     ))
   }
 
+  fitted <- measurement_fit(dat, method, conf)
+  result <- fitted$result
+  lambda <- fitted$lambda
+  out <- tibble::tibble(
+    outcome = info$outcome, method = method, estimate = unname(result$estimate),
+    std.error = unname(result$std.error), conf.low = unname(result$conf.low), conf.high = unname(result$conf.high),
+    conf = conf, lambda = lambda, model_mean = mean(dat$f), human_mean = mean(dat$Y[reviewed]),
+    model_se = stats::sd(dat$f) / sqrt(n + m), human_se = stats::sd(dat$Y[reviewed]) / sqrt(n),
+    n_labeled = n, n_unlabeled = m, n_unstable = sum(!dat$.stable),
+    n_incomplete = info$n_incomplete, n_used = n + m,
+    collapse = collapse, positive = positive %||% NA_character_, threshold = threshold
+  )
+  notes <- c(
+    if (min(n, m) < 30L) "Small group. Check the normal approximation.",
+    if (info$binary && min(table(dat$Y[reviewed])) < 10L) "Fewer than ten reviews in one class.",
+    if (length(unique(dat$f)) < 2L) "Constant predictions provide no precision gain.",
+    if (info$n_incomplete) "Predictions include units with missing ratings.",
+    if (is.null(info$gold)) "Review design unspecified. Verify random sampling."
+  )
+  out$diagnostic <- if (length(notes)) paste(notes, collapse = " ") else NA_character_
+  info$ipd_version <- as.character(utils::packageVersion("ipd"))
+  attr(out, "foundry_ipd") <- info
+  class(out) <- c("foundry_estimate", class(out))
+  out
+}
+
+
+ipd_partition <- function(data, id) {
+  fields <- c(id, "Y", "f", "set_label")
+  if (!all(fields %in% names(data))) return(NULL)
+  rows <- order(as.character(data[[id]]), method = "radix")
+  digest::digest(lapply(fields, function(nm) unname(data[[nm]][rows])), algo = "sha256")
+}
+
+
+ipd_available <- function() {
+  requireNamespace("ipd", quietly = TRUE) && utils::packageVersion("ipd") >= "0.4.1"
+}
+
+
+measurement_fit <- function(dat, method, conf) {
   # ipd 0.4.1's mean dispatcher passes the two design matrices as extra
   # arguments. Its intercept-only OLS path supports both learned and fixed
   # weights, unequal sample sizes and the requested confidence level.
@@ -184,20 +236,5 @@ foundry_estimate <- function(ann, human, outcome = NULL,
         result$std.error <= 0) {
     cli::cli_abort("ipd could not estimate a finite, positive standard error. Check the sample and ratings.")
   }
-  out <- tibble::tibble(
-    outcome = info$outcome, method = method, estimate = unname(result$estimate),
-    std.error = unname(result$std.error), conf.low = unname(result$conf.low), conf.high = unname(result$conf.high),
-    conf = conf, lambda = lambda, model_mean = mean(dat$f), human_mean = mean(dat$Y[reviewed]),
-    n_labeled = n, n_unlabeled = m, n_unstable = sum(!dat$.stable),
-    collapse = collapse, positive = positive %||% NA_character_, threshold = threshold
-  )
-  info$ipd_version <- as.character(utils::packageVersion("ipd"))
-  attr(out, "foundry_ipd") <- info
-  class(out) <- c("foundry_estimate", class(out))
-  out
-}
-
-
-ipd_available <- function() {
-  requireNamespace("ipd", quietly = TRUE)
+  list(result = result, lambda = lambda)
 }

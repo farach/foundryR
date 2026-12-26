@@ -25,7 +25,9 @@ foundry_reliability(
 
 \item{level}{Nominal or ordinal measurement.}
 
-\item{boot}{Number of bootstrap draws. Set to zero to skip intervals.}
+\item{boot}{Number of bootstrap draws. Use zero to skip intervals or
+at least two. Inspect \code{valid_draws}. An alpha interval requires at least
+two finite draws. Use many more for a stable percentile interval.}
 
 \item{conf}{Confidence level strictly between zero and one.}
 
@@ -36,6 +38,9 @@ foundry_reliability(
 \value{
 A \code{foundry_reliability} list with \code{summary}, \code{per_class} and
 \code{confusion} tibbles and resampling metadata. Undefined statistics are NA.
+The summary counts unresolved modal predictions across all units,
+missing reviews within the review set, and observed reviews excluded
+from comparisons because the prediction was unresolved.
 }
 \description{
 Krippendorff's alpha uses all units with at least two observed ratings.

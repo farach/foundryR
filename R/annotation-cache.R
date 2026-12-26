@@ -47,8 +47,10 @@ annotation_read <- function(path, key, specs) {
     # Parse only literal JSON. A corrupt entry must never resolve as a URL or path.
     hit <- jsonlite::parse_json(text, simplifyVector = FALSE)
     if (!identical(hit$key, key) || !annotation_valid(hit$labels, specs) ||
-        !is.numeric(hit$created) || length(hit$created) != 1L ||
-        !is.finite(hit$created)) return(NULL)
+          !is.numeric(hit$created) || length(hit$created) != 1L ||
+          !is.finite(hit$created)) return(NULL)
+    hit$model <- service_identity(hit[["model"]])
+    hit$version <- service_identity(hit[["version"]])
     hit$input <- annotation_tokens(hit$input)
     hit$output <- annotation_tokens(hit$output)
     hit
@@ -61,7 +63,8 @@ annotation_write <- function(path, key, row) {
   if (!dir.exists(folder)) dir.create(folder, recursive = TRUE, showWarnings = FALSE, mode = "0700")
   tmp <- tempfile(tmpdir = folder)
   on.exit(unlink(tmp))
-  payload <- list(key = key, labels = row$labels, input = row$input,
+  payload <- list(key = key, labels = row$labels, model = row$model,
+                  version = row$version, input = row$input,
                   output = row$output, created = row$created)
   tryCatch({
     jsonlite::write_json(payload, tmp, auto_unbox = TRUE, digits = NA, na = "null")

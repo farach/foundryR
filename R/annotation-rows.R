@@ -6,12 +6,12 @@ annotation_specs <- function(book) {
   }
   specs <- book$schema$properties
   if (!length(specs) || is.null(names(specs)) || anyDuplicated(names(specs)) ||
-      any(!nzchar(names(specs)) | startsWith(names(specs), "."))) {
+        any(!nzchar(names(specs)) | startsWith(names(specs), "."))) {
     cli::cli_abort("Use unique label names without leading dots.")
   }
   for (field in specs) {
     if (!is.character(field$type) || length(field$type) != 1L ||
-        !field$type %in% c("boolean", "number", "integer", "string")) {
+          !field$type %in% c("boolean", "number", "integer", "string")) {
       cli::cli_abort("Use scalar labels for annotation and {.fn foundry_extract} for nested data.")
     }
   }
@@ -71,7 +71,7 @@ annotation_prepare <- function(texts, ids, book, settings, meta, cache, cache_di
 
 annotation_tokens <- function(x) {
   if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < 0 ||
-      x > .Machine$integer.max || x != trunc(x)) return(NA_integer_)
+        x > .Machine$integer.max || x != trunc(x)) return(NA_integer_)
   as.integer(x)
 }
 
@@ -79,7 +79,9 @@ annotation_tokens <- function(x) {
 annotation_record <- function(job, i, labels, raw, failed, message) {
   valid <- !isTRUE(failed) && (is.null(raw$status) || identical(raw$status, "completed")) &&
     annotation_valid(labels, job$book$schema$properties)
-  row <- list(input = annotation_tokens(raw$usage$input_tokens),
+  row <- list(model = service_identity(raw[["model"]]),
+              version = service_identity(raw[["model_version"]]),
+              input = annotation_tokens(raw$usage$input_tokens),
               output = annotation_tokens(raw$usage$output_tokens),
               response = raw$id, created = as.numeric(foundry_utc_now()))
   if (!valid) {
@@ -117,7 +119,12 @@ annotation_finish <- function(job) {
       if (type == "integer") as.integer(value) else value
     }, default, USE.NAMES = FALSE)
   }
-  result$.model <- meta$model
+  result$.model <- get("model", NA_character_)
+  result$.model_version <- get("version", NA_character_)
+  meta$observed_models <- unique(result[c(".model", ".model_version")])
+  if (nrow(unique(meta$observed_models[!is.na(meta$observed_models$.model), ])) > 1L) {
+    cli::cli_warn("Multiple service model identities detected. Check deployment changes and cached ratings.")
+  }
   result$.deployment <- meta$model
   result$.temperature <- as.double(meta$body$temperature %||% NA_real_)
   result$.codebook <- book$name
@@ -137,4 +144,9 @@ annotation_finish <- function(job) {
   attr(result, "run_meta") <- meta
   class(result) <- c("foundry_annotation", class(result))
   result
+}
+
+
+service_identity <- function(x) {
+  if (is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)) x else NA_character_
 }

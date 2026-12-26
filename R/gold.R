@@ -6,6 +6,10 @@
 #' original row order for reproducible sampling.
 #'
 #' @param data Input data frame containing the original IDs and texts.
+#' @param id,text Bare or quoted names of the unique ID and source text columns.
+#'   When omitted, a single conventional ID (id, unit, key or a name ending
+#'   in _id) and text (text, task, comment or note) are detected. Specify both
+#'   explicitly for export and import when names are ambiguous.
 #' @param n Number of rows to sample without replacement.
 #' @param strata Optional bare or quoted name of a non-missing stratum column.
 #' @param seed Optional nonnegative integer. A generated seed is recorded if omitted.
@@ -15,7 +19,9 @@
 #' tasks <- data.frame(id = 1:6, group = rep(c("office", "field"), each = 3))
 #' review <- foundry_gold_design(tasks, 4, strata = group, seed = 42)
 #' review$record
-foundry_gold_design <- function(data, n, strata = NULL, seed = NULL) {
+foundry_gold_design <- function(data, n, strata = NULL, seed = NULL, id = NULL, text = NULL) {
+  id_expr <- rlang::enexpr(id)
+  text_expr <- rlang::enexpr(text)
   n <- measurement_integer(n, "n")
   if (!is.data.frame(data) || n > nrow(data) || ".gold" %in% names(data)) {
     cli::cli_abort("Supply at least {.arg n} rows without an existing {.field .gold} column.")
@@ -48,6 +54,11 @@ foundry_gold_design <- function(data, n, strata = NULL, seed = NULL) {
                            selected = as.integer(size), created = foundry_utc_now())
   selected <- tibble::as_tibble(data)[sort(index), , drop = FALSE]
   selected$.gold <- TRUE
+  record <- review_record(
+    record, data, selected,
+    if (!is.null(id_expr)) rlang::as_name(id_expr),
+    if (!is.null(text_expr)) rlang::as_name(text_expr)
+  )
   attr(selected, "gold_design") <- record
   structure(list(sample = selected, record = record), class = "foundry_gold_design")
 }
@@ -84,6 +95,7 @@ foundry_gold_join <- function(ann, human, by = NULL, suffix = "_human") {
     cli::cli_abort("Human data must contain the review ID column {.field {by}}.")
   }
   foundry_check_ids(human[[by]], "by")
+  review_check(human, by, ann)
   if (!all(as.character(human[[by]]) %in% as.character(ann[[id]]))) {
     cli::cli_abort("Human data contain IDs outside the annotation.")
   }

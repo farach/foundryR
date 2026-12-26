@@ -25,7 +25,7 @@ to return the same value. Tied modes are missing.}
 An annotation tibble with one row per unit. The lowest agreement
 across fields determines \code{.agreement}. Any missing replicate, unresolved
 vote or share below the threshold sets \code{.stable} to false. All units stay
-in the result. Agreement on one draw does not establish repeatability.
+in the result. For one planned rating, agreement and stability are NA.
 }
 \description{
 Collapse replicate labels to one row per unit

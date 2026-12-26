@@ -41,7 +41,11 @@ a fixed weight of one.}
 A one-row tibble with model-only and human-only means, corrected
 estimate, standard error, two-sided interval, prediction weight
 (\code{lambda}), counts and settings. Supply it as \code{estimate} to
-\code{\link[=foundry_provenance]{foundry_provenance()}}.
+\code{\link[=foundry_provenance]{foundry_provenance()}}. Inspect \code{diagnostic} for small groups (below 30),
+rare classes (below 10 reviews), incomplete ratings, constant predictions
+or missing design metadata. These are screening heuristics. \code{n_used}
+counts all units and \code{n_incomplete} counts units missing ratings.
+Known stratified designs require a separate design-aware analysis.
 }
 \description{
 Fits prediction-powered inference using the optional ipd package. The
@@ -59,7 +63,7 @@ results are left on their original scale even if outside zero to one.
 }
 \examples{
 \donttest{
-if (requireNamespace("ipd", quietly = TRUE)) {
+if (requireNamespace("ipd", quietly = TRUE) && utils::packageVersion("ipd") >= "0.4.1") {
   study <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
   fit <- foundry_estimate(study$ann, study$human)
   fit[c("model_mean", "human_mean", "estimate", "conf.low", "conf.high")]

@@ -1,6 +1,16 @@
 # foundryR Measurement Layer: Implementation Specification
 
-Status: draft for implementation
+Status: original draft with the following approved scope amendments for 1.4.0
+
+The 1.4.0 plan extends the original API with blinded CSV exchange,
+adjudication, comparisons of named completed runs, JSON validation and
+optional ggplot2 methods. Keep one deployment per run and model-default
+temperature, caller-supplied rates and flagged unstable units. Use ipd
+for corrected inference. The human protocol, simulation and comparison
+examples run offline. The 1.4.0 review record is in [RED-TEAM.md](../RED-TEAM.md).
+Citation, publication and additional providers remain separate projects.
+These decisions supersede conflicting draft milestones below.
+
 Owner: Alex (farach)
 Audience: coding agent (Claude Code, Codex, Copilot) plus human reviewer
 Repo: github.com/farach/foundryR

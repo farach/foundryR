@@ -1,6 +1,6 @@
 Package: foundryR
 Title: Data Frame Workflows for 'Microsoft Foundry'
-Version: 1.3.0
+Version: 1.4.0
 Authors@R:
     person("Alex", "Farach", , "alexfarach@microsoft.com", role = c("aut", "cre", "cph"))
 Description: Work with 'Microsoft Foundry' from data-frame-oriented
@@ -41,17 +41,18 @@ Suggests:
     AzureAuth,
     base64enc,
     ellmer,
-    ggplot2,
+    ggplot2 (>= 3.3.0),
     gt,
     httptest2,
     ipd (>= 0.4.1),
     irlba,
     janeaustenr,
+    jsonvalidate (>= 1.5.0),
     knitr,
     recipes,
     rmarkdown,
     S7,
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.0),
     tidymodels,
     tidyr,
     yardstick
