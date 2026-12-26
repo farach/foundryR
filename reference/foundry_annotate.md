@@ -103,7 +103,9 @@ foundry_annotate(
 - cache_dir:
 
   Root directory. Defaults to option `foundryR.cache_dir` or the
-  foundryR user cache.
+  foundryR user cache. Only the default user cache is trimmed
+  automatically to 100 MiB. See
+  [`foundry_cache_prune()`](https://farach.github.io/foundryR/reference/foundry_cache_prune.md).
 
 - chunk_size:
 

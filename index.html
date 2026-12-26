@@ -148,7 +148,7 @@
 <span><span class="va">prov</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_provenance.html">foundry_provenance</a></span><span class="op">(</span><span class="va">ann</span>, reliability <span class="op">=</span> <span class="va">rel</span>, gold <span class="op">=</span> <span class="va">review</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/write_provenance.html">write_provenance</a></span><span class="op">(</span><span class="va">prov</span>, <span class="st">"task-study"</span><span class="op">)</span></span></code></pre></div>
 <p>In the pilot, four tasks split two votes to one. For example, two calls judged that a text-only AI could help arrange chairs for a reception. The third disagreed. With the default 80% threshold, the winning label stays in the data and <code>.stable</code> is false. Across tasks, nominal alpha was 0.567. The majority label matched five of six synthetic review answers. This small example illustrates the difference between repeatability and agreement with a reference.</p>
-<p>The second run read all 36 ratings from disk with <code>run_study(max_requests = 0)</code>. For longer studies, use a persistent cache directory and protect its contents as study data. The dollar cap checks estimated spend before requests. It cannot guarantee the final bill.</p>
+<p>The second run read all 36 ratings from disk with <code>run_study(max_requests = 0)</code>. The default annotation cache keeps up to 100 MiB of the newest records. For longer studies, set <code>cache_dir</code> to a protected project directory. These directories are never pruned automatically. Preview removals with <code>foundry_cache_prune(cache, max_bytes = 50 * 1024^2)</code>. The dollar cap checks estimated spend before requests. It cannot guarantee the final bill.</p>
 </div>
 <div class="section level2">
 <h2 id="compare-deployments-on-the-same-reviewed-tasks">Compare deployments on the same reviewed tasks<a class="anchor" aria-label="anchor" href="#compare-deployments-on-the-same-reviewed-tasks"></a>
@@ -268,12 +268,9 @@
 <p>Install the released version from CRAN:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"foundryR"</span><span class="op">)</span></span></code></pre></div>
-<p>For 1.4.0, install from GitHub until CRAN carries this version. The optional <code>ipd</code> dependency for corrected estimates requires R 4.4 or later.</p>
+<p>The optional <code>ipd</code> dependency for corrected estimates requires R 4.4 or later.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"farach/foundryR"</span><span class="op">)</span></span>
-<span><span class="co"># For corrected estimates</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"ipd"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"ipd"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>

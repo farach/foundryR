@@ -119,17 +119,13 @@ run.</p>
 <p>Install the released package from CRAN:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"foundryR"</span><span class="op">)</span></span></code></pre></div>
-<p>The development version on GitHub has the newest fixes.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
-<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"farach/foundryR"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="configure-credentials">Configure credentials<a class="anchor" aria-label="anchor" href="#configure-credentials"></a>
 </h2>
 <p>For API-key authentication, store the resource endpoint and key
 once:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/farach/foundryR" class="external-link">foundryR</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/foundry_set_endpoint.html">foundry_set_endpoint</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"AZURE_FOUNDRY_ENDPOINT"</span><span class="op">)</span>, store <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/foundry_set_key.html">foundry_set_key</a></span><span class="op">(</span><span class="st">"your-api-key"</span>, store <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -138,7 +134,7 @@ once:</p>
 text, so use session-only credentials or a refreshable token provider
 when that fits your security policy.</p>
 <p>Microsoft Entra ID uses a token provider instead of a static key.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/foundry_set_endpoint.html">foundry_set_endpoint</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"AZURE_FOUNDRY_ENDPOINT"</span><span class="op">)</span>, store <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/foundry_set_token_provider.html">foundry_set_token_provider</a></span><span class="op">(</span><span class="fu"><a href="../reference/foundry_token_azure_cli.html">foundry_token_azure_cli</a></span><span class="op">(</span><span class="op">)</span>, scope <span class="op">=</span> <span class="st">"resource"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/foundry_set_token_provider.html">foundry_set_token_provider</a></span><span class="op">(</span><span class="fu"><a href="../reference/foundry_token_azure_cli.html">foundry_token_azure_cli</a></span><span class="op">(</span><span class="st">"https://ai.azure.com"</span><span class="op">)</span>, scope <span class="op">=</span> <span class="st">"project"</span><span class="op">)</span></span></code></pre></div>
@@ -150,7 +146,7 @@ stored; put the two provider lines in your project’s
 <code>.Rprofile</code> if you want them every session.</p>
 <p><code><a href="../reference/foundry_check_setup.html">foundry_check_setup()</a></code> confirms that the resource
 endpoint, credentials, and default deployment work.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/foundry_check_setup.html">foundry_check_setup</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -166,7 +162,7 @@ You need it for conversations, server-side agents, agent-backed
 responses, Foundry built-in evaluators, model-target evaluations, agent
 evaluations, and stored-response evaluations.</p>
 <p>Set a project endpoint when your workflow needs project objects:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/foundry_set_project_endpoint.html">foundry_set_project_endpoint</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"AZURE_FOUNDRY_PROJECT_ENDPOINT"</span><span class="op">)</span>, store <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>Conversations, agents, and the evaluations that need the project use
 it automatically. Responses, files, vector stores, and other evaluations
@@ -185,12 +181,12 @@ agents all accepted the resource API key.</p>
 model name. For example, if you deploy base model
 <code>gpt-5-nano</code> with deployment name <code>course-coder</code>,
 call:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/foundry_response.html">foundry_response</a></span><span class="op">(</span><span class="st">"Code this comment."</span>, model <span class="op">=</span> <span class="st">"course-coder"</span><span class="op">)</span></span></code></pre></div>
 <p>With a project endpoint configured, list the deployments first.
 Several names can point to the same model. Look at the version and SKU
 before choosing a deployment for interactive work or batch jobs.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">deployed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_deployments.html">foundry_deployments</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">deployed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"model_name"</span>, <span class="st">"model_version"</span>, <span class="st">"sku"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="../reference/foundry_deployments.html">foundry_deployments</a></span><span class="op">(</span>model_name <span class="op">=</span> <span class="st">"text-embedding-3-small"</span><span class="op">)</span></span></code></pre></div>
@@ -198,7 +194,7 @@ before choosing a deployment for interactive work or batch jobs.</p>
 missing retirement date means the response omitted it. Before planning a
 migration, compare the resource date with Microsoft’s <a href="https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule" class="external-link">retirement
 schedule</a> for your version and deployment type.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_models.html">foundry_models</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">models</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">models</span><span class="op">$</span><span class="va">inference_retirement</span><span class="op">)</span>,</span>
 <span>       <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"lifecycle_status"</span>, <span class="st">"inference_retirement"</span><span class="op">)</span><span class="op">]</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
@@ -208,13 +204,13 @@ schedule</a> for your version and deployment type.</p>
 </h2>
 <p>The Responses API returns a tibble. Print the answer column when you
 want the text a reader or analyst will see:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">response</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_response.html">foundry_response</a></span><span class="op">(</span><span class="st">"Answer in one sentence: what is R?"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">response</span><span class="op">$</span><span class="va">output_text</span></span>
 <span><span class="co">#&gt; [1] "R is a free, open-source programming language and environment for statistical computing and graphics."</span></span></code></pre></div>
 <p>Token columns support cost checks and audit logs.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">response</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"input_tokens"</span>,</span>
 <span>  <span class="st">"output_tokens"</span>,</span>
@@ -237,7 +233,7 @@ output-token cost even though they are not visible in
 <p>Use structured extraction when free text needs to become analysis
 columns. This small schema codes course comments into sentiment and one
 short issue label:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">schema</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_schema.html">foundry_schema</a></span><span class="op">(</span></span>
 <span>  sentiment <span class="op">=</span> <span class="fu"><a href="../reference/schema_constructors.html">schema_enum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"positive"</span>, <span class="st">"negative"</span>, <span class="st">"mixed"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  issue <span class="op">=</span> <span class="fu"><a href="../reference/schema_constructors.html">schema_string</a></span><span class="op">(</span><span class="st">"A short label for what the comment is about."</span><span class="op">)</span></span>
@@ -273,7 +269,7 @@ says why it failed.</p>
 </h2>
 <p>Embeddings turn text into numeric vectors. For a first check, inspect
 the dimensions and ask which pair is most similar:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">texts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"The lecture made regression much clearer."</span>,</span>
 <span>  <span class="st">"Regression finally made sense after this class."</span>,</span>

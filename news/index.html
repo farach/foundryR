@@ -71,7 +71,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.4.0" id="foundryr-140">foundryR 1.4.0<a class="anchor" aria-label="anchor" href="#foundryr-140"></a></h2>
-<ul><li>
+<ul><li>The default annotation cache keeps up to 100 MiB of the newest records. Project caches are preserved. Use <code><a href="../reference/foundry_cache_prune.html">foundry_cache_prune()</a></code> to preview or remove older entries, optionally for one codebook.</li>
+<li>
 <code><a href="../reference/foundry_gold_export.html">foundry_gold_export()</a></code> and <code><a href="../reference/foundry_gold_export.html">foundry_gold_import()</a></code> exchange blinded UTF-8 review sheets. Save the design with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>. Recreate earlier unhashed designs from the original population, seed and row order before linking them to new analyses.</li>
 <li>
 <code><a href="../reference/foundry_adjudicate.html">foundry_adjudicate()</a></code> reports pairwise human agreement, lists unresolved judgments and applies explicit decisions. <code><a href="../reference/foundry_compare.html">foundry_compare()</a></code> compares completed runs on matching IDs and texts with paired bootstrap intervals and cost per 1,000 units.</li>

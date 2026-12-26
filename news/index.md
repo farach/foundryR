@@ -2,6 +2,10 @@
 
 ## foundryR 1.4.0
 
+- The default annotation cache keeps up to 100 MiB of the newest
+  records. Project caches are preserved. Use
+  [`foundry_cache_prune()`](https://farach.github.io/foundryR/reference/foundry_cache_prune.md)
+  to preview or remove older entries, optionally for one codebook.
 - [`foundry_gold_export()`](https://farach.github.io/foundryR/reference/foundry_gold_export.md)
   and
   [`foundry_gold_import()`](https://farach.github.io/foundryR/reference/foundry_gold_export.md)

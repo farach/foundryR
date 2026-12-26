@@ -15,14 +15,6 @@ Install the released package from CRAN:
 install.packages("foundryR")
 ```
 
-The development version on GitHub has the newest fixes.
-
-``` r
-
-# install.packages("pak")
-pak::pak("farach/foundryR")
-```
-
 ## Configure credentials
 
 For API-key authentication, store the resource endpoint and key once:

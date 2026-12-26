@@ -141,7 +141,7 @@ foundry_cache_status(cache, book)
 #> # A tibble: 1 × 2
 #>   entries bytes
 #>     <int> <dbl>
-#> 1      36  6674
+#> 1      36  6677
 table(again$.from_cache)
 #> 
 #> TRUE 
@@ -158,8 +158,28 @@ bootstrap and corrected intervals. Use `cache = FALSE` to request
 separate draws. Repeated observations of the same underlying unit still
 need a design-aware analysis. Changing `seed` starts a new cache
 namespace. It does not control model randomness. Sensitive labels still
-require protection. Clear just this codebook with
-`foundry_cache_clear(cache, codebook = book)`.
+require protection. Save the finished study separately.
+
+After a realtime run or batch collection, foundryR keeps up to 100 MiB
+of the newest annotation files in its default user cache. Directories
+set with `cache_dir` or `options(foundryR.cache_dir = ...)` are left to
+you. Preview how many records would be removed and how much space they
+use. This example limits the preview to one codebook and leaves the
+pilot intact.
+
+``` r
+
+foundry_cache_prune(cache, codebook = book, max_bytes = 4096)
+#> # A tibble: 1 × 6
+#>   entries bytes selected selected_bytes removed failed
+#>     <int> <dbl>    <int>          <dbl>   <int>  <int>
+#> 1      36  6677       14           2598       0      0
+```
+
+Repeat with `dry_run = FALSE` to remove the selected files, or use
+`foundry_cache_clear(cache, codebook = book)` to clear that codebook.
+After pruning, `max_requests = 0` prevents a rerun from sending new
+requests for missing ratings.
 
 ## See where the model changes its mind
 

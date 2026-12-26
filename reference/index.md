@@ -19,6 +19,8 @@ analysis.
   : Check or collect an annotation batch
 - [`foundry_cache_status()`](https://farach.github.io/foundryR/reference/foundry_cache_status.md)
   : Inspect the annotation cache
+- [`foundry_cache_prune()`](https://farach.github.io/foundryR/reference/foundry_cache_prune.md)
+  : Preview or prune cached annotations
 - [`foundry_consensus()`](https://farach.github.io/foundryR/reference/foundry_consensus.md)
   : Collapse replicate labels to one row per unit
 - [`foundry_gold_design()`](https://farach.github.io/foundryR/reference/foundry_gold_design.md)

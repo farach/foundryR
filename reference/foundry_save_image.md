@@ -60,7 +60,7 @@ if (requireNamespace("base64enc", quietly = TRUE)) {
     file.exists(path)
   })
 }
-#> ✔ Image saved to /tmp/RtmpUVFiFs/file190e2913124f.png (from base64)
+#> ✔ Image saved to /tmp/RtmpK5l1SH/file1bc717517d68.png (from base64)
 #> [1] TRUE
 
 if (FALSE) { # \dontrun{
