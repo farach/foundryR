@@ -141,7 +141,7 @@ foundry_cache_status(cache, book)
 #> # A tibble: 1 × 2
 #>   entries bytes
 #>     <int> <dbl>
-#> 1      36  6674
+#> 1      36  6677
 table(again$.from_cache)
 #> 
 #> TRUE 
@@ -173,7 +173,7 @@ foundry_cache_prune(cache, codebook = book, max_bytes = 4096)
 #> # A tibble: 1 × 6
 #>   entries bytes selected selected_bytes removed failed
 #>     <int> <dbl>    <int>          <dbl>   <int>  <int>
-#> 1      36  6674       14           2597       0      0
+#> 1      36  6677       14           2598       0      0
 ```
 
 Repeat with `dry_run = FALSE` to remove the selected files, or use
