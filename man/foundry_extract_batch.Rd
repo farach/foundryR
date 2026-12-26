@@ -18,7 +18,8 @@ foundry_extract_batch(
   api_key = NULL,
   token = NULL,
   endpoint_url = NULL,
-  api_version = NULL
+  api_version = NULL,
+  id = NULL
 )
 }
 \arguments{
@@ -51,6 +52,10 @@ requests.}
 \item{endpoint_url}{Character. Optional Foundry endpoint override.}
 
 \item{api_version}{Character. Optional API version query value.}
+
+\item{id}{Character. Optional column of unique, non-missing record IDs.
+The request keys bind IDs and text to the schema. Without an ID, the
+keys use all input columns, which must distinguish each record.}
 }
 \value{
 A batch tibble when \code{wait = FALSE}, or parsed result rows when

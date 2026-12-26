@@ -1,3 +1,8 @@
+# foundryR 1.1.1
+
+- `foundry_extract_batch()` and `foundry_extract_batch_results()` verify the submitted records and schema before joining results, even after sorting. Set `id` to a unique record ID column in both calls or use all columns by default. Older positional batches require `legacy = TRUE` and the original rows in submission order.
+- Batch request files reject duplicate and missing identifiers. Empty batches and batches containing only errors preserve the extraction column types.
+
 # foundryR 1.1.0
 
 - `foundry_deployments()` lists project deployments, filters by model, publisher or type, and retrieves one deployment by name. `foundry_models()` now includes status, lifecycle stage and the resource's reported inference retirement date.

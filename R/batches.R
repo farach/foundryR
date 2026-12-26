@@ -97,6 +97,7 @@ foundry_batch_requests <- function(data,
     as.character(data[[custom_id]])
   }
 
+  foundry_check_ids(ids, "custom_id")
   text_format <- NULL
   if (!is.null(schema)) {
     text_format <- foundry_json_schema_format(
@@ -292,6 +293,9 @@ foundry_batch_wait <- function(batch_id,
 #' @param data Data frame containing input rows.
 #' @param text_col Character. Name of the column containing input text.
 #' @param schema List. JSON Schema object for structured extraction.
+#' @param id Character. Optional column of unique, non-missing record IDs.
+#'   The request keys bind IDs and text to the schema. Without an ID, the
+#'   keys use all input columns, which must distinguish each record.
 #' @param wait Logical. Whether to block until the batch reaches a terminal
 #'   state and parse results.
 #' @param path Character. Optional JSONL path. Defaults to a temporary file.
@@ -329,7 +333,8 @@ foundry_extract_batch <- function(data,
                                   api_key = NULL,
                                   token = NULL,
                                   endpoint_url = NULL,
-                                  api_version = NULL) {
+                                  api_version = NULL,
+                                  id = NULL) {
   if (!is.data.frame(data)) {
     cli::cli_abort("{.arg data} must be a data frame.")
   }
@@ -337,8 +342,17 @@ foundry_extract_batch <- function(data,
     cli::cli_abort("{.arg wait} must be TRUE or FALSE.")
   }
 
+  data <- tibble::as_tibble(data)
+  schema <- as_foundry_schema(schema)
+  if (length(intersect(names(data), foundry_schema_field_names(schema)))) {
+    cli::cli_abort("Schema fields collide with {.arg data} columns.")
+  }
+  keyed <- data
+  key_col <- make.unique(c(names(data), ".batch_key"))[ncol(data) + 1L]
+  keyed[[key_col]] <- foundry_batch_keys(data, text_col, schema, id)
   request_info <- foundry_batch_requests(
-    data = data,
+    data = keyed,
+    custom_id = key_col,
     input = text_col,
     path = path,
     model = model,
@@ -381,6 +395,7 @@ foundry_extract_batch <- function(data,
   results <- foundry_extract_batch_results(
     final$batch_id,
     data = data,
+    id = id,
     schema = schema,
     text_col = text_col,
     api_key = api_key,
@@ -396,8 +411,14 @@ foundry_extract_batch <- function(data,
 #'
 #' Download a completed extraction batch, parse structured Responses API output
 #' with the same schema-driven flattening rules as [foundry_extract()], and join
-#' results back to the original input rows using the `row-N` custom IDs written
-#' by [foundry_batch_requests()].
+#' results by the record keys written by [foundry_extract_batch()]. Sorted
+#' input is safe. Changes to the submitted record set, text, or schema cause
+#' an error. Supply the same ID column used at submission.
+#'
+#' @param id Character. Optional ID column used at submission.
+#' @param legacy Logical. Set to `TRUE` only for pre-1.1.1 positional batches
+#'   when you can guarantee the original rows and order. Old `row-N` keys
+#'   contain no record identity and cannot detect reordered data.
 #'
 #' @param batch_id Character. Batch ID to retrieve.
 #' @param data Data frame originally submitted to [foundry_extract_batch()].
@@ -426,7 +447,9 @@ foundry_extract_batch_results <- function(batch_id,
                                           api_key = NULL,
                                           token = NULL,
                                           endpoint_url = NULL,
-                                          api_version = NULL) {
+                                          api_version = NULL,
+                                          id = NULL,
+                                          legacy = FALSE) {
   if (!is.data.frame(data)) {
     cli::cli_abort("{.arg data} must be a data frame.")
   }
@@ -457,13 +480,10 @@ foundry_extract_batch_results <- function(batch_id,
     endpoint_url = endpoint_url,
     api_version = api_version
   )
-  row_idx <- suppressWarnings(as.integer(sub("^row-", "", results$custom_id)))
-  if (length(row_idx) > 0L && any(is.na(row_idx))) {
-    cli::cli_abort("Batch result custom IDs must use the {.val row-N} format.")
-  }
-  if (length(row_idx) > 0L && any(row_idx < 1L | row_idx > nrow(input_data))) {
-    cli::cli_abort("Batch result custom IDs refer to rows outside {.arg data}.")
-  }
+  row_idx <- foundry_batch_match(results$custom_id, input_data, text_col, schema, id, legacy)
+  order_idx <- order(row_idx)
+  results <- results[order_idx, , drop = FALSE]
+  row_idx <- row_idx[order_idx]
   missing_rows <- setdiff(seq_len(nrow(input_data)), row_idx)
   if (length(missing_rows) > 0L) {
     n_missing <- length(missing_rows)
@@ -474,6 +494,17 @@ foundry_extract_batch_results <- function(batch_id,
       "i" = "Rows without a result: {shown}. The batch may have expired or been cancelled before these requests ran."
     ))
   }
+
+  if (!length(row_idx)) {
+    return(foundry_extract(
+      input_data[0L, , drop = FALSE], schema = schema, text_col = text_col %||% names(input_data)[1L]
+    ) |> foundry_apply_schema_types(schema, flatten = TRUE) |>
+      foundry_order_extract_columns(schema, input_cols = names(input_data)))
+  }
+  for (nm in c("response_id", "status", "output_text")) {
+    if (!nm %in% names(results)) results[[nm]] <- NA_character_
+  }
+  if (!"structured" %in% names(results)) results$structured <- vector("list", nrow(results))
 
   rows <- vector("list", length(row_idx))
   for (i in seq_along(row_idx)) {

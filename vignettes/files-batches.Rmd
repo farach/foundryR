@@ -182,7 +182,9 @@ extract_batch |>
   select(status, completion_window, batch_id)
 ```
 
-Save `extract_batch$batch_id` with the data and schema. Later, even in a new R session, check that the batch has finished, then call `foundry_extract_batch_results()` with the batch ID, original rows and the same schema. foundryR joins results back to the original rows using the `row-N` IDs written by `foundry_extract_batch()`, and warns about any row that has no result.
+Save the batch ID, data and schema. New batches match records by content, so reordering the rows is safe. If the table has a unique key, pass `id = "comment_id"` at submission and collection to bind that key and its text to the schema. Otherwise the key uses all columns. A changed record set, duplicate result ID or edited text stops collection. Keep the original column order.
+
+This recorded example predates record keys. Only use `legacy = TRUE` for old `row-N` batches when you have the unchanged input in submission order. New submissions always check their keys.
 
 ```{r extract-batch-results}
 foundry_batch_wait(extract_batch$batch_id, interval = 60) |>
@@ -192,6 +194,7 @@ extract_results <- foundry_extract_batch_results(
   extract_batch$batch_id,
   data = comments,
   schema = course_schema,
+  legacy = TRUE, # only needed for this historical recording
   text_col = "comment"
 )
 

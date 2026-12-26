@@ -13,7 +13,9 @@ foundry_extract_batch_results(
   api_key = NULL,
   token = NULL,
   endpoint_url = NULL,
-  api_version = NULL
+  api_version = NULL,
+  id = NULL,
+  legacy = FALSE
 )
 }
 \arguments{
@@ -36,6 +38,12 @@ supplied, \code{.input_text} is filled from this column after joining rows.}
 \item{endpoint_url}{Character. Optional Foundry endpoint override.}
 
 \item{api_version}{Character. Optional API version query value.}
+
+\item{id}{Character. Optional ID column used at submission.}
+
+\item{legacy}{Logical. Set to \code{TRUE} only for pre-1.1.1 positional batches
+when you can guarantee the original rows and order. Old \code{row-N} keys
+contain no record identity and cannot detect reordered data.}
 }
 \value{
 A tibble containing the caller's input columns, extracted schema
@@ -44,8 +52,9 @@ fields, and dot-prefixed extraction metadata.
 \description{
 Download a completed extraction batch, parse structured Responses API output
 with the same schema-driven flattening rules as \code{\link[=foundry_extract]{foundry_extract()}}, and join
-results back to the original input rows using the \code{row-N} custom IDs written
-by \code{\link[=foundry_batch_requests]{foundry_batch_requests()}}.
+results by the record keys written by \code{\link[=foundry_extract_batch]{foundry_extract_batch()}}. Sorted
+input is safe. Changes to the submitted record set, text, or schema cause
+an error. Supply the same ID column used at submission.
 }
 \examples{
 \dontrun{

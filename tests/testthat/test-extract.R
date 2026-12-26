@@ -253,7 +253,7 @@ test_that("foundry_extract_batch_results joins row-N results and flattens schema
   )
   data <- tibble::tibble(id = c(10L, 20L), text = c("first", "second"))
 
-  result <- foundry_extract_batch_results("batch_123", data, schema)
+  result <- foundry_extract_batch_results("batch_123", data, schema, legacy = TRUE)
 
   expect_equal(result$id, c(10L, 20L))
   expect_equal(result$label, c("yes", "no"))
@@ -303,7 +303,7 @@ test_that("foundry_extract_batch_results warns about input rows without results"
   data <- tibble::tibble(text = c("first", "second", "third"))
 
   expect_warning(
-    result <- foundry_extract_batch_results("batch_123", data, schema),
+    result <- foundry_extract_batch_results("batch_123", data, schema, legacy = TRUE),
     "2 input rows have no result"
   )
   expect_equal(nrow(result), 1L)
@@ -415,7 +415,7 @@ test_that("foundry_extract_batch_results keeps the reason for failed rows", {
   )
   data <- tibble::tibble(text = c("first", "second"))
 
-  result <- foundry_extract_batch_results("batch_123", data, extract_label_schema())
+  result <- foundry_extract_batch_results("batch_123", data, extract_label_schema(), legacy = TRUE)
 
   expect_equal(result$.error, c(TRUE, TRUE))
   expect_false(anyNA(result$.error_msg))
