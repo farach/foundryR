@@ -22,7 +22,8 @@ the hashes, analysis and sampling assumptions independently.
 }
 \examples{
 \donttest{
-if (requireNamespace("jsonvalidate", quietly = TRUE) && utils::packageVersion("jsonvalidate") >= "1.5.0") {
+if (requireNamespace("jsonvalidate", quietly = TRUE) &&
+    utils::packageVersion("jsonvalidate") >= "1.5.0") {
   demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
   record <- foundry_provenance(demo$a)
   foundry_validate_provenance(record)
