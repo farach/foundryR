@@ -6,7 +6,7 @@ annotation_signature <- function(ann) {
 }
 
 
-annotation_provenance <- function(ann, rel, gold) {
+annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
   g <- measurement_groups(ann)
   m <- g$meta
   book <- g$book
@@ -22,18 +22,21 @@ annotation_provenance <- function(ann, rel, gold) {
                         seed = rel$seed, threshold = rel$threshold,
                         summary = rel$summary, per_class = rel$per_class, text = report(rel))
   }
-  design <- gold %||% rel$gold %||% attr(ann, "gold_design")
+  inference <- estimate_record(estimate, ann, rel)
+  design <- gold %||% rel$gold %||% inference$gold %||% attr(ann, "gold_design")
+  n_reviewed <- inference$record$n_labeled %||% rel$n_human
   if (inherits(design, "foundry_gold_design")) design <- design$record
   if (!is.null(design)) {
     needed <- c("method", "n", "strata", "seed", "stratum", "population", "selected")
     if (!is.data.frame(design) || !all(needed %in% names(design)) ||
-        sum(design$population) != m$units || sum(design$selected) != design$n[1]) {
+          sum(design$population) != m$units || sum(design$selected) != design$n[1] ||
+          (!is.null(inference$record$n_labeled) && design$n[1] != n_reviewed)) {
       cli::cli_abort("Supply a gold design record for this population.")
     }
     design <- list(n = design$n[1], design = design$method[1], strata = design$strata[1],
                    seed = design$seed[1], counts = design[c("stratum", "population", "selected")])
-  } else if (!is.null(rel$n_human)) {
-    design <- list(n = rel$n_human, design = "unspecified", strata = NULL, seed = NULL)
+  } else if (!is.null(n_reviewed)) {
+    design <- list(n = n_reviewed, design = "unspecified", strata = NULL, seed = NULL)
   }
   # Count each issued request once. Do not charge cached or shared rows.
   sent <- !ann$.from_cache & !ann$.shared & !is.na(ann$.created)
@@ -61,7 +64,7 @@ annotation_provenance <- function(ann, rel, gold) {
                  failures = sum(ann$.error), complete = complete,
                  prompt_tokens = if (complete) input, completion_tokens = if (complete) output,
                  rates = if (!is.null(m$rates)) as.list(m$rates), est_cost_usd = cost),
-    reliability = reliability, estimate = NULL,
+    reliability = reliability, estimate = inference$record,
     session = list(r_version = R.version.string, foundryR_version = m$package_version,
                    os = .Platform$OS.type, locale = Sys.getlocale("LC_CTYPE"))
   ), class = "foundry_provenance")
@@ -97,6 +100,7 @@ methods_paragraph <- function(prov, style = c("generic", "apa")) {
                                 prov$gold$n, prov$gold$design))
   }
   if (!is.null(prov$reliability)) text <- paste(text, prov$reliability$text)
+  if (!is.null(prov$estimate)) text <- paste(text, estimate_paragraph(prov$estimate))
   text
 }
 
@@ -120,4 +124,98 @@ write_provenance <- function(prov, path) {
                        auto_unbox = TRUE, na = "null", null = "null", POSIXt = "ISO8601")
   writeLines(enc2utf8(paragraph), paths[2], useBytes = TRUE)
   invisible(paths)
+}
+
+
+# Keep the linkage check private. Sidecars contain only aggregate estimates.
+review_signatures <- function(human, id, fields) {
+  if (is.null(human)) return(NULL)
+  fields <- intersect(fields, names(human))
+  ids <- as.character(human[[id]])
+  index <- order(ids, method = "radix")
+  stats::setNames(lapply(fields, function(field) {
+    digest::digest(list(ids[index], as.character(human[[field]])[index]), algo = "sha256")
+  }), fields)
+}
+
+
+estimate_record <- function(estimate, ann, rel) {
+  if (is.null(estimate)) return(NULL)
+  if (inherits(estimate, "foundry_estimate")) {
+    info <- attr(estimate, "foundry_ipd")
+    keys <- c("outcome", "positive", "collapse", "threshold", "method", "estimate",
+              "std.error", "conf.low", "conf.high", "conf", "lambda", "model_mean",
+              "human_mean", "n_labeled", "n_unlabeled", "n_unstable")
+    if (is.null(info) || nrow(estimate) != 1L || !all(keys %in% names(estimate))) {
+      cli::cli_abort("Supply one complete {.fn foundry_estimate} result.")
+    }
+    record <- stats::setNames(lapply(keys, function(key) estimate[[key]]), keys)
+    record$formula <- "Y - f ~ 1"
+    record$model <- "ols"
+    record$package_versions <- list(ipd = info$ipd_version)
+  } else if (isS4(estimate) && inherits(estimate, "ipd")) {
+    fit <- estimate
+    info <- attr(fit@data_l, "foundry_ipd")
+    record <- list(
+      method = fit@method, model = fit@model,
+      formula = deparse1(fit@formula),
+      n_labeled = nrow(fit@data_l), n_unlabeled = nrow(fit@data_u),
+      package_versions = list(ipd = as.character(utils::packageVersion("ipd"))),
+      coefficients = tibble::tibble(
+        term = names(fit@coefficients), estimate = as.numeric(fit@coefficients),
+        std.error = as.numeric(fit@se), conf.low = unname(fit@ci[, 1]),
+        conf.high = unname(fit@ci[, 2])
+      )
+    )
+  } else if (is.list(estimate) && !is.data.frame(estimate)) {
+    foundry_check_character_scalar(estimate$method, "method")
+    formula <- estimate$formula
+    if (inherits(formula, "formula")) formula <- deparse1(formula)
+    foundry_check_character_scalar(formula, "formula")
+    versions <- estimate$package_versions
+    if (!is.null(versions)) {
+      if (is.null(names(versions)) || any(!nzchar(names(versions))) || anyDuplicated(names(versions))) {
+        cli::cli_abort("Supply named {.arg package_versions}.")
+      }
+      versions <- lapply(versions, function(x) {
+        foundry_check_character_scalar(x, "version")
+        x
+      })
+    }
+    record <- list(method = estimate$method, formula = formula, package_versions = versions)
+    return(list(record = record))
+  } else {
+    cli::cli_abort("Supply a foundry estimate, an ipd fit or a list of estimate metadata.")
+  }
+
+  if (record$n_labeled + record$n_unlabeled != attr(ann, "run_meta")$units ||
+        (!is.null(info) && !identical(info$run, annotation_signature(ann)))) {
+    cli::cli_abort("Estimate must describe these same annotation rows.")
+  }
+  if (!is.null(rel$n_human) && rel$n_human != record$n_labeled) {
+    cli::cli_abort("Reliability and estimate have different review counts.")
+  }
+  for (field in intersect(names(rel$reviews), names(info$reviews))) {
+    if (!identical(rel$reviews[[field]], info$reviews[[field]])) {
+      cli::cli_abort("Reliability and estimate use different human ratings.")
+    }
+  }
+  list(record = record, gold = info$gold)
+}
+
+
+estimate_paragraph <- function(x) {
+  if (is.null(x$estimate)) {
+    return(sprintf("We used %s with the formula %s.", x$method, x$formula))
+  }
+  method <- if (x$method == "ppi_plusplus") "PPI++" else "PPI"
+  outcome <- x$outcome
+  if (!is.na(x$positive)) outcome <- paste(outcome, "=", x$positive)
+  sprintf(
+    paste("Using %s in ipd %s with %d reviewed and %d unreviewed units,",
+          "we estimated a mean of %.4f for %s (%.1f%% confidence interval %.4f to %.4f).",
+          "The prediction weight was %.3f. We retained %d unstable units."),
+    method, x$package_versions$ipd, x$n_labeled, x$n_unlabeled, x$estimate, outcome,
+    100 * x$conf, x$conf.low, x$conf.high, x$lambda, x$n_unstable
+  )
 }

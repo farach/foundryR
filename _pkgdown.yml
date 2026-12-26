@@ -49,6 +49,8 @@ navbar:
           href: articles/getting-started.html
         - text: "---"
         - text: "Measure text"
+        - text: Correct model-based estimates
+          href: articles/corrected-inference.html
         - text: Repeatability and human review
           href: articles/measurement.html
         - text: From text to defensible estimates
@@ -91,6 +93,29 @@ navbar:
       aria-label: GitHub repository
 
 reference:
+  - title: Measurement and corrected inference
+    desc: >
+      Validate LLM annotation against human labels, measure repeated-extraction
+      consistency, estimate corrected means and record the analysis.
+    contents:
+      - foundry_estimate
+      - foundry_to_ipd
+      - foundry_annotate
+      - foundry_annotate_status
+      - foundry_cache_status
+      - foundry_consensus
+      - foundry_gold_design
+      - foundry_gold_join
+      - foundry_reliability
+      - report
+      - methods_paragraph
+      - write_provenance
+      - foundry_agreement
+      - foundry_consistency
+      - foundry_codebook
+      - codebook_diff
+      - foundry_provenance
+
   - title: Setup and configuration
     desc: >
       Configure resource-level and project-level credentials and verify your
@@ -268,27 +293,6 @@ reference:
       - foundry_eval_run_cancel
       - foundry_eval_run_output_items
 
-  - title: Validation and provenance
-    desc: >
-      Validate LLM annotation against human labels, measure repeated-extraction
-      consistency, and record reproducibility metadata.
-    contents:
-      - foundry_annotate
-      - foundry_annotate_status
-      - foundry_cache_status
-      - foundry_consensus
-      - foundry_gold_design
-      - foundry_gold_join
-      - foundry_reliability
-      - report
-      - methods_paragraph
-      - write_provenance
-      - foundry_agreement
-      - foundry_consistency
-      - foundry_codebook
-      - codebook_diff
-      - foundry_provenance
-
   - title: tidymodels integration
     desc: >
       Add Foundry text embeddings to tidymodels recipes.
@@ -344,6 +348,7 @@ articles:
     navbar: ~
     contents:
       - measurement
+      - corrected-inference
       - annotation-workflow
       - documents
       - files-batches

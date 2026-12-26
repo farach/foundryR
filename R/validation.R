@@ -170,6 +170,10 @@ foundry_consistency <- function(text, schema, n = 3L, ...) {
 #' @param ann Original [foundry_annotate()] result with all rows.
 #' @param reliability Optional [foundry_reliability()] result for the same run.
 #' @param gold Optional [foundry_gold_design()] or its record.
+#' @param estimate Optional [foundry_estimate()] result, ipd fit, or a list
+#'   with `method`, `formula` and optional named `package_versions`. Supply
+#'   this argument by name. Raw fits and manually supplied metadata are
+#'   summarized without storing training rows or formula environments.
 #' @return With an annotation, an aggregate record for [write_provenance()].
 #'   Otherwise a one-row model and schema tibble. Review schema descriptions,
 #'   deployment names and strata before sharing a record.
@@ -183,7 +187,7 @@ foundry_consistency <- function(text, schema, n = 3L, ...) {
 #'   metadata = list(run = "pilot")
 #' )
 foundry_provenance <- function(model = NULL, schema = NULL, metadata = NULL,
-                               ann = NULL, reliability = NULL, gold = NULL) {
+                               ann = NULL, reliability = NULL, gold = NULL, estimate = NULL) {
   if (inherits(model, "foundry_annotation")) {
     if (!is.null(ann)) cli::cli_abort("Supply the annotation only once.")
     ann <- model
@@ -197,9 +201,11 @@ foundry_provenance <- function(model = NULL, schema = NULL, metadata = NULL,
     if (!is.null(model) || !is.null(schema) || !is.null(metadata)) {
       cli::cli_abort("Supply an annotation separately from model metadata.")
     }
-    return(annotation_provenance(ann, reliability, gold))
+    return(annotation_provenance(ann, reliability, gold, estimate))
   }
-  if (!is.null(reliability) || !is.null(gold)) cli::cli_abort("Supply an annotation run.")
+  if (!is.null(reliability) || !is.null(gold) || !is.null(estimate)) {
+    cli::cli_abort("Supply an annotation run.")
+  }
   foundry_check_character_scalar(model, "model")
   schema <- as_foundry_schema(schema)
   if (!is.null(metadata) && !is.list(metadata)) {

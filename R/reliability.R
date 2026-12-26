@@ -71,7 +71,7 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
       sort(unique(c(x, truth)), na.last = NA)
     }
     stat <- measurement_alpha(match(x, categories), g$index, length(g$rows),
-                               level, boot, conf, seed)
+                              level, boot, conf, seed)
     if (is.na(stat$value)) {
       cli::cli_warn("Alpha undefined for {.field {field}}. Need paired ratings and variation.")
     }
@@ -89,7 +89,8 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
     summary = dplyr::bind_rows(summaries), per_class = dplyr::bind_rows(classes),
     confusion = dplyr::bind_rows(matrices), level = level, boot = boot, conf = conf,
     seed = seed, threshold = threshold, run = annotation_signature(ann),
-    gold = attr(human, "gold_design"), n_human = nrow(human)
+    gold = attr(human, "gold_design"), n_human = nrow(human),
+    reviews = review_signatures(human, g$meta$id_col, fields)
   ), class = "foundry_reliability")
 }
 
@@ -116,11 +117,11 @@ measurement_alpha <- function(code, unit, units, level, boot, conf, seed) {
   alpha <- function(weights) {
     w <- weights[ids]
     totals <- as.numeric(rowsum(w, k))
-    N <- sum(totals)
-    if (N < 2 || sum(totals > 0) < 2L) return(NA_real_)
+    total <- sum(totals)
+    if (total < 2 || sum(totals > 0) < 2L) return(NA_real_)
     if (level == "nominal") {
       observed <- sum(w * disagree)
-      expected <- N^2 - sum(totals^2)
+      expected <- total^2 - sum(totals^2)
     } else {
       # Squared distances between midranks give ordinal disagreement.
       mid <- cumsum(totals) - totals / 2
@@ -128,9 +129,9 @@ measurement_alpha <- function(code, unit, units, level, boot, conf, seed) {
       sums <- as.numeric(rowsum(rank, ids))
       deviation <- rank - sums[match(ids, sort(unique(ids)))] / n
       observed <- sum(w * 2 * n * deviation^2 / (n - 1))
-      expected <- 2 * N * sum(totals * (mid - N / 2)^2)
+      expected <- 2 * total * sum(totals * (mid - total / 2)^2)
     }
-    1 - observed * (N - 1) / expected
+    1 - observed * (total - 1) / expected
   }
   result$value <- alpha(rep(1, units))
   if (boot) {
@@ -196,7 +197,9 @@ report <- function(x) {
     r <- x$summary[i, ]
     interval <- if (r$valid_draws) {
       sprintf(" (%.1f%% CI %.3f to %.3f)", 100 * x$conf, r$lower, r$upper)
-    } else ""
+    } else {
+      ""
+    }
     level <- if (x$level == "ordinal") "Ordinal" else "Nominal"
     value <- if (is.na(r$alpha)) "undefined" else sprintf("%.3f%s", r$alpha, interval)
     text <- sprintf(paste("For %s, %d of %d units had paired ratings and %d fell short of stability criteria.",
@@ -206,8 +209,8 @@ report <- function(x) {
       kappa <- if (is.na(r$kappa)) "undefined" else sprintf("%.3f", r$kappa)
       if (r$compared) {
         text <- paste0(text, sprintf(paste(" We compared %d of %d reviews with modal labels.",
-                                          "Accuracy was %.3f and kappa was %s."),
-                                    r$compared, r$reviewed, r$accuracy, kappa))
+                                           "Accuracy was %.3f and kappa was %s."),
+                                     r$compared, r$reviewed, r$accuracy, kappa))
       } else {
         text <- paste(text, "No reviewed units had a resolved modal label.")
       }

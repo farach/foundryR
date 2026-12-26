@@ -276,7 +276,13 @@ theme_estimates <- lapply(theme_levels, function(level) {
 theme_estimates
 ```
 
-With `r if (exists("model_labels")) sum(!is.na(model_labels$theme)) else "ten"` comments, each interval is wide; the width comes from the small sample, not from the model. This interval covers sampling error for the share of comments assigned each theme, given the labels as recorded. It does not cover systematic model mislabeling. That is what the hand-coded sample is for. If you need an estimate corrected with a validation sample, the CRAN package `ipd` is a useful pointer for inference on predicted data.
+With `r if (exists("model_labels")) sum(!is.na(model_labels$theme)) else "ten"` comments, each interval is wide; the width comes from the small sample, not from the model. This interval covers sampling error for the share of comments assigned each theme, given the labels as recorded. It does not cover systematic model mislabeling. That is what the hand-coded sample is for. To correct a category share, collect a random set of human judgments and use the original replicate table from `foundry_annotate()`. For example, with a theme enum you can target the share of comments about assessment.
+
+```{r corrected-share, eval = FALSE}
+foundry_estimate(ann, human, outcome = "theme", positive = "assessment")
+```
+
+See [Correct model-based estimates with human review](corrected-inference.html) for an executable study, including the assumptions behind the interval.
 
 ## Record provenance
 

@@ -183,6 +183,20 @@ The comparison includes split votes that have a unique winner. Check
 confusion table shows observed pairs. Omitted cells have zero counts.
 High repeatability can coexist with consistently wrong labels.
 
+## Prepare for a corrected estimate
+
+`foundry_to_ipd()` matches the review file by ID and keeps one row per task.
+Inspect the split between reviewed and unreviewed tasks before fitting.
+
+```{r prepare-inference}
+pilot <- foundry_to_ipd(ann, human)
+table(pilot$set_label, pilot$.stable)
+```
+
+This pilot has just six synthetic review answers selected by stratum.
+Use it to check the data layout. For a complete analysis with a larger
+random review sample, follow [Correct model-based estimates with human review](corrected-inference.html).
+
 ## Save what someone else needs to audit the run
 
 ```{r provenance}

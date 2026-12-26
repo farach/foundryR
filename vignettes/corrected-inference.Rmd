@@ -1,0 +1,214 @@
+---
+title: "Correct model-based estimates with human review"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Correct model-based estimates with human review}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE)
+has_ipd <- requireNamespace("ipd", quietly = TRUE)
+```
+
+Suppose a model labels 55% of job tasks as suitable for help from a text-only
+AI. How close is that to the share a reviewer would label positive? Five
+calls per task can show whether the model repeats its answer. Only a
+comparison with independent judgments can reveal a systematic difference.
+
+We will work through a simulation where the answer is known. All 2,400 tasks,
+their model ratings and the review answers are synthetic. You can run the
+example without an Azure account. Fitting uses the optional
+[ipd package](https://cran.r-project.org/package=ipd).
+
+```{r install, eval = FALSE}
+install.packages("ipd")
+```
+
+## Keep the review sample independent
+
+```{r study}
+library(foundryR)
+study <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
+ann <- study$ann
+human <- study$human
+attr(ann, "codebook")
+attr(human, "gold_design")[c("method", "n", "seed", "population")]
+```
+
+Each task has a latent yes or no answer. In the simulation, a typical model
+answer is positive for 92% of truly positive tasks and 29% of truly negative
+tasks, in expectation. Each of five calls independently flips that typical
+answer with probability 0.1. This gives the model a tendency to overcount
+positive cases even when its calls agree.
+
+We selected a simple random sample before looking at any predictions. To
+repeat that design on your own data, define the codebook before sampling and
+hold the selected records out of prompt tuning. The
+[measurement pilot](measurement.html) explains how to obtain the original
+annotation rows. The following template assumes a table named `tasks` with
+columns `task_id` and `task` and a configured deployment.
+
+```{r live-template, eval = FALSE}
+review <- foundry_gold_design(tasks, n = 250, seed = 42)
+# Give reviewers only the sampled IDs, texts and codebook.
+book <- attr(ann, "codebook")
+ann <- foundry_annotate(tasks, task, book, id = task_id, reps = 5,
+                        max_requests = 12000)
+human <- read.csv("reviewed-tasks.csv")  # task_id and ai_applicable
+```
+
+## Check the units behind the estimate
+
+```{r inspect}
+rel <- foundry_reliability(ann, human, boot = 500, seed = 42)
+print(rel)
+dat <- foundry_to_ipd(ann, human)
+head(dat[c("task_id", "Y", "f", "set_label", ".agreement", ".stable")])
+table(dat$set_label, dat$.stable)
+```
+
+The adapter matches IDs and reduces five ratings to one prediction per task.
+This leaves 250 reviewed units and 2,150 unreviewed units. The 12,000 calls
+are repeated measurements on 2,400 units.
+
+* `Y` is the human outcome. It is missing on unreviewed rows.
+* `f` is the prediction for every unit. By default it is the unique modal
+  label, with true coded as one and false as zero.
+* `set_label` tells ipd which units have human outcomes.
+* `.stable` records whether the selected field met the agreement threshold
+  with all planned ratings present. The fit keeps all 204 unstable units.
+
+The adapter works without ipd. Inspect this table before fitting. A missing
+human rating on a submitted review, duplicate ID, unknown review ID or invalid
+code stops the conversion. Reviewers can return the rows in any order.
+
+## Compare three answers to the same question
+
+```{r fit, eval = has_ipd}
+fit <- foundry_estimate(ann, human)
+fit[c("model_mean", "human_mean", "estimate", "std.error", "conf.low", "conf.high")]
+fit[c("lambda", "n_labeled", "n_unlabeled", "n_unstable")]
+```
+
+The raw model share is **54.8%**. The human sample yields **36.4%**.
+PPI++ estimates **38.4%** with a 95% confidence interval of **33.5% to
+43.4%**. We can now reveal the share across all simulated tasks.
+
+```{r benchmark}
+study$simulation_mean
+```
+
+The known share, 40.5%, falls inside this interval. One interval covering
+the answer does not establish coverage across studies.
+
+### Reconstruct the adjustment
+
+Start at the reviewed sample's mean answer. Compare average predictions for
+the two groups and multiply their difference by the learned weight. This
+step uses predictions to account for chance differences between the review
+sample and the rest of the data.
+
+```{r reconstruct, eval = has_ipd}
+reviewed <- dat$set_label == "labeled"
+difference <- mean(dat$f[!reviewed]) - mean(dat$f[reviewed])
+adjusted <- mean(dat$Y[reviewed]) + fit$lambda * difference
+c(prediction_gap = difference, weight = fit$lambda, adjusted = adjusted)
+stopifnot(isTRUE(all.equal(adjusted, fit$estimate)))
+```
+
+The prediction gap is about four percentage points. PPI++ uses roughly half
+of that gap here. Ordinary PPI uses the full gap. Compare them using the same
+review sample and the same prediction rule.
+
+```{r comparison, eval = has_ipd}
+fixed <- foundry_estimate(ann, human, method = "ppi")
+rbind(fit, fixed)[c("method", "lambda", "estimate", "std.error", "conf.low", "conf.high")]
+```
+
+The package uses [ipd's linear model interface](https://ipd-tools.github.io/ipd/reference/ipd.html)
+with the intercept as the target mean. Both methods use the PPI++ fitting
+routine. For ordinary PPI the weight is fixed at one. With constant predictions
+the adaptive fit sets it to zero. Standard errors use the sample covariance
+of the two independent contributions. Intervals use a normal approximation.
+See [Angelopoulos, Duchi and Zrnic](https://arxiv.org/abs/2311.01453) for the
+statistical method.
+
+## Decide how to represent a prediction
+
+With two calls, one yes and one no have no unique mode. A tied prediction
+remains missing in the adapter, and estimation stops. You can choose the
+fraction of positive calls as the prediction instead. Decide before inspecting
+the corrected estimate.
+
+```{r soft, eval = has_ipd}
+soft <- foundry_estimate(ann, human, collapse = "mean", conf = 0.90)
+soft[c("estimate", "conf.low", "conf.high", "conf")]
+```
+
+The vote fraction is a predictor of the binary answer. It does not have
+to be a calibrated probability. A unit with no usable ratings still needs
+attention. Inspect `attr(ann, "failures")` and retry the missing calls.
+
+For a codebook with several fields, identify one outcome by name. Use
+`positive` to estimate the share assigned to one enum category. The default
+chooses the modal category first. With `collapse = "mean"` each call contributes
+one if it selected the target category and zero otherwise. For numeric
+outcomes `"mean"` retains the original units.
+
+```{r other-outcomes, eval = FALSE}
+foundry_estimate(comment_ratings, reviews, outcome = "sentiment", positive = "positive")
+foundry_estimate(score_ratings, scored_reviews, outcome = "score", collapse = "mean")
+```
+
+## Estimate a group difference
+
+For a regression, attach covariates to the adapter output by ID. Here
+`office` is a simulated binary indicator. The slope compares the two groups
+on the probability scale. This descriptive contrast has no causal interpretation.
+
+```{r regression, eval = has_ipd}
+features <- study$features
+stopifnot(!anyDuplicated(features$task_id))
+dat$office <- features$office[match(dat$task_id, features$task_id)]
+stopifnot(!anyNA(dat$office))
+
+regression <- ipd::ipd(
+  Y - f ~ office, method = "ppi_plusplus", model = "ols",
+  data = dat, label = "set_label"
+)
+generics::tidy(regression)
+```
+
+In the ipd formula, `Y - f` identifies the human outcome and its prediction.
+ipd fits the adjustment internally. Separate intervals for two group means
+do not give an interval for their difference.
+
+## Save the evidence
+
+```{r evidence, eval = has_ipd}
+prov <- foundry_provenance(ann, reliability = rel, estimate = fit)
+cat(methods_paragraph(prov))
+paths <- write_provenance(prov, tempfile("inference-"))
+tools::file_ext(paths)
+```
+
+For the regression, pass `estimate = regression`. Keep the input tables, codebook
+and sampling record privately. The JSON file stores aggregate results and
+the method. Check variable and deployment names before sharing it.
+
+## When the correction is appropriate
+
+The target is the mean judgment under the review protocol in the population
+from which the tasks were sampled. Systematic reviewer errors still matter.
+Independent units and a common population for reviewed and unreviewed data
+are central assumptions. Do not select only likely mistakes, tune the prompt
+on the same reviews, or count repeated tasks as independent observations.
+
+The wrapper fits an unweighted model. It does not calculate survey weights,
+stratified or cluster-robust variances, or finite-population corrections.
+For a stratified sample, inspect the sampling fractions and obtain an analysis
+that reflects the sampling design. With a small review sample or a rare
+category, the normal approximation can be poor. A proportion or interval
+can extend beyond zero or one. The package leaves these values visible.

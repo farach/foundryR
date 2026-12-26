@@ -1,6 +1,6 @@
 Package: foundryR
 Title: Data Frame Workflows for 'Microsoft Foundry'
-Version: 1.2.0
+Version: 1.3.0
 Authors@R:
     person("Alex", "Farach", , "alexfarach@microsoft.com", role = c("aut", "cre", "cph"))
 Description: Work with 'Microsoft Foundry' from data-frame-oriented
@@ -8,7 +8,8 @@ Description: Work with 'Microsoft Foundry' from data-frame-oriented
     Safety', 'Azure OpenAI' Responses API calls, strict structured extraction,
     vector representations, files, batch jobs, audio, media, and chat
     completions. Supports
-    research annotation, safety gates, semantic search, and 'tidymodels'
+    research annotation, prediction-powered inference with 'ipd', safety
+    gates, semantic search, and 'tidymodels'
     recipes. Helps teams keep model workflows inside their 'Azure' environment
     while preserving analyzable outputs. See the Microsoft Foundry REST API
     documentation <https://learn.microsoft.com/rest/api/microsoft-foundry/> and
@@ -43,6 +44,7 @@ Suggests:
     ggplot2,
     gt,
     httptest2,
+    ipd (>= 0.4.1),
     irlba,
     janeaustenr,
     knitr,

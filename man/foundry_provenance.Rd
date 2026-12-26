@@ -10,7 +10,8 @@ foundry_provenance(
   metadata = NULL,
   ann = NULL,
   reliability = NULL,
-  gold = NULL
+  gold = NULL,
+  estimate = NULL
 )
 }
 \arguments{
@@ -25,6 +26,11 @@ foundry_provenance(
 \item{reliability}{Optional \code{\link[=foundry_reliability]{foundry_reliability()}} result for the same run.}
 
 \item{gold}{Optional \code{\link[=foundry_gold_design]{foundry_gold_design()}} or its record.}
+
+\item{estimate}{Optional \code{\link[=foundry_estimate]{foundry_estimate()}} result, ipd fit, or a list
+with \code{method}, \code{formula} and optional named \code{package_versions}. Supply
+this argument by name. Raw fits and manually supplied metadata are
+summarized without storing training rows or formula environments.}
 }
 \value{
 With an annotation, an aggregate record for \code{\link[=write_provenance]{write_provenance()}}.
