@@ -60,7 +60,12 @@ foundry_provenance(
   result, ipd fit, or a list with `method`, `formula` and optional named
   `package_versions`. Supply this argument by name. Raw fits and
   manually supplied metadata are summarized without storing training
-  rows or formula environments.
+  rows or formula environments. A raw fit must retain the original
+  [`foundry_to_ipd()`](https://farach.github.io/foundryR/reference/foundry_to_ipd.md)
+  identifiers, outcomes, predictions, partition membership and metadata.
+  Class summaries are shared only for booleans and predefined
+  categories. Review variable names and factor levels in regression
+  terms before sharing.
 
 ## Value
 
@@ -81,5 +86,5 @@ foundry_provenance(
 #> # A tibble: 1 × 5
 #>   model      schema_hash        package_version captured_at         metadata    
 #>   <chr>      <chr>              <chr>           <dttm>              <list>      
-#> 1 gpt-5-nano 931e4a749545c6ad5… 1.3.0           2026-12-26 01:23:18 <named list>
+#> 1 gpt-5-nano 931e4a749545c6ad5… 1.4.0           2026-12-26 02:29:26 <named list>
 ```

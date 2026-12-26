@@ -76,6 +76,61 @@ cache directory and protect its contents as study data. The dollar cap
 checks estimated spend before requests. It cannot guarantee the final
 bill.
 
+## Compare deployments on the same reviewed tasks
+
+How much accuracy does a more expensive deployment buy? This offline
+example compares two simulated runs using the same 60 reviews. The
+prices, labels and usage counts are synthetic. Positive differences
+favor the first run.
+
+``` r
+
+library(foundryR)
+demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
+cmp <- foundry_compare(quick = demo$a, deep = demo$b, human = demo$human,
+                       boot = 500, seed = 14)
+cmp$summary[c("run", "usd_per_1000", "alpha", "unstable", "accuracy")]
+#> # A tibble: 2 × 5
+#>   run   usd_per_1000 alpha unstable accuracy
+#>   <chr>        <dbl> <dbl>    <int>    <dbl>
+#> 1 quick         0.42 0.589       37    0.85
+#> 2 deep          1.68 0.611       35    0.933
+cmp$pairs[c("compared", "accuracy_diff", "lower", "upper")]
+#> # A tibble: 1 × 4
+#>   compared accuracy_diff  lower  upper
+#>      <int>         <dbl>  <dbl>  <dbl>
+#> 1       60       -0.0833 -0.217 0.0254
+```
+
+The interval resamples matched reviews. The cost prices every rating
+afresh using the rates supplied for each run. To try the review process
+yourself, start with a blinded file and keep the private sampling
+record.
+
+``` r
+
+design <- foundry_gold_design(demo$tasks, 60, seed = 14)
+path <- tempfile(fileext = ".csv")
+foundry_gold_export(design, path, demo$book)
+sheet <- read.csv(path, colClasses = "character", na.strings = character())
+sheet$help <- demo$human$help  # simulate returned decisions
+write.csv(sheet, path, row.names = FALSE)
+human <- foundry_gold_import(path, design, demo$book)
+rel <- foundry_reliability(demo$a, human, boot = 200, seed = 14)
+prov <- foundry_provenance(demo$a, rel, gold = design)
+if (requireNamespace("jsonvalidate", quietly = TRUE) &&
+    packageVersion("jsonvalidate") >= "1.5.0") {
+  foundry_validate_provenance(prov)
+}
+```
+
+The [review and comparison
+guide](https://farach.github.io/foundryR/articles/review-and-compare.html)
+shows how to adjudicate two reviewers’ disagreements and plot costs,
+accuracy and confusion counts with optional ggplot2. With one rating per
+task, stability is unknown. Keep an independent review sample if you use
+these results to tune a prompt.
+
 ## Correct a model-based estimate with human review
 
 A model can agree with itself and still label too many tasks positive.
@@ -200,7 +255,7 @@ Install the released version from CRAN:
 install.packages("foundryR")
 ```
 
-For 1.3.0, install from GitHub until CRAN carries this version. The
+For 1.4.0, install from GitHub until CRAN carries this version. The
 optional `ipd` dependency for corrected estimates requires R 4.4 or
 later.
 
@@ -293,6 +348,13 @@ for measured improvements and why they do not guarantee C-level speed
 for every workload.
 
 ## When to use foundryR
+
+Use foundryR when you need to show how the labels behind an estimate
+were produced and checked. Start with a versioned codebook, collect
+repeated predictions, compare them with blinded reviews and carry the
+sample record through to the corrected estimate. Live annotation
+requires Microsoft Foundry. Review, comparison, estimation and reporting
+work offline on saved runs.
 
 The ellmer reference index lists provider chat constructors, stream
 helpers, tool definitions, structured-data type specifications, and

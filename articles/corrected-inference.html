@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
     <li><a class="dropdown-item" href="../articles/corrected-inference.html">Correct model-based estimates</a></li>
+    <li><a class="dropdown-item" href="../articles/review-and-compare.html">Blind review and compare runs</a></li>
     <li><a class="dropdown-item" href="../articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
@@ -151,12 +152,13 @@ original annotation rows. The following template assumes a table named
 <code>tasks</code> with columns <code>task_id</code> and
 <code>task</code> and a configured deployment.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">review</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_gold_design.html">foundry_gold_design</a></span><span class="op">(</span><span class="va">tasks</span>, n <span class="op">=</span> <span class="fl">250</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
-<span><span class="co"># Give reviewers only the sampled IDs, texts and codebook.</span></span>
+<code class="sourceCode R"><span><span class="va">review</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_gold_design.html">foundry_gold_design</a></span><span class="op">(</span><span class="va">tasks</span>, n <span class="op">=</span> <span class="fl">250</span>, seed <span class="op">=</span> <span class="fl">42</span>, id <span class="op">=</span> <span class="va">task_id</span>, text <span class="op">=</span> <span class="va">task</span><span class="op">)</span></span>
 <span><span class="va">book</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ann</span>, <span class="st">"codebook"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/foundry_gold_export.html">foundry_gold_export</a></span><span class="op">(</span><span class="va">review</span>, <span class="st">"review.csv"</span>, <span class="va">book</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">review</span>, <span class="st">"review-design.rds"</span><span class="op">)</span></span>
 <span><span class="va">ann</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_annotate.html">foundry_annotate</a></span><span class="op">(</span><span class="va">tasks</span>, <span class="va">task</span>, <span class="va">book</span>, id <span class="op">=</span> <span class="va">task_id</span>, reps <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>                        max_requests <span class="op">=</span> <span class="fl">12000</span><span class="op">)</span></span>
-<span><span class="va">human</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"reviewed-tasks.csv"</span><span class="op">)</span>  <span class="co"># task_id and ai_applicable</span></span></code></pre></div>
+<span><span class="va">human</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_gold_export.html">foundry_gold_import</a></span><span class="op">(</span><span class="st">"reviewed-tasks.csv"</span>, <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"review-design.rds"</span><span class="op">)</span>, <span class="va">book</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="check-the-units-behind-the-estimate">Check the units behind the estimate<a class="anchor" aria-label="anchor" href="#check-the-units-behind-the-estimate"></a>
@@ -215,11 +217,13 @@ in any order.</p>
 <span><span class="co">#&gt;   model_mean human_mean estimate std.error conf.low conf.high</span></span>
 <span><span class="co">#&gt;        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>      0.548      0.364    0.384    0.025<span style="text-decoration: underline;">3</span>    0.335     0.434</span></span>
-<span><span class="va">fit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lambda"</span>, <span class="st">"n_labeled"</span>, <span class="st">"n_unlabeled"</span>, <span class="st">"n_unstable"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 4</span></span></span>
-<span><span class="co">#&gt;   lambda n_labeled n_unlabeled n_unstable</span></span>
-<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>  0.512       250        <span style="text-decoration: underline;">2</span>150        204</span></span></code></pre></div>
+<span><span class="va">fit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lambda"</span>, <span class="st">"n_labeled"</span>, <span class="st">"n_unlabeled"</span>, <span class="st">"n_used"</span>, <span class="st">"n_unstable"</span>, <span class="st">"n_incomplete"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 1 × 6</span></span></span>
+<span><span class="co">#&gt;   lambda n_labeled n_unlabeled n_used n_unstable n_incomplete</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>  0.512       250        <span style="text-decoration: underline;">2</span>150   <span style="text-decoration: underline;">2</span>400        204            0</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">diagnostic</span></span>
+<span><span class="co">#&gt; [1] NA</span></span></code></pre></div>
 <p>The raw model share is <strong>54.8%</strong>. The human sample
 yields <strong>36.4%</strong>. PPI++ estimates <strong>38.4%</strong>
 with a 95% confidence interval of <strong>33.5% to 43.4%</strong>. We
@@ -227,8 +231,11 @@ can now reveal the share across all simulated tasks.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">study</span><span class="op">$</span><span class="va">simulation_mean</span></span>
 <span><span class="co">#&gt; [1] 0.4045833</span></span></code></pre></div>
-<p>The known share, 40.5%, falls inside this interval. One interval
-covering the answer does not establish coverage across studies.</p>
+<p>The population mixes two equally common groups with positive
+probabilities of 25% and 55%. The interval targets that population mean
+of 40.0%. The realized list of tasks has a share of 40.5%. This example
+fixes the group sizes for illustration. One study cannot establish
+interval coverage.</p>
 <div class="section level3">
 <h3 id="reconstruct-the-adjustment">Reconstruct the adjustment<a class="anchor" aria-label="anchor" href="#reconstruct-the-adjustment"></a>
 </h3>
@@ -321,19 +328,50 @@ intervals for two group means do not give an interval for their
 difference.</p>
 </div>
 <div class="section level2">
-<h2 id="save-the-evidence">Save the evidence<a class="anchor" aria-label="anchor" href="#save-the-evidence"></a>
+<h2 id="how-much-uncertainty-is-there">How much uncertainty is there?<a class="anchor" aria-label="anchor" href="#how-much-uncertainty-is-there"></a>
 </h2>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
+<p><img src="corrected-inference_files/figure-html/intervals-1.png" class="r-plt" alt="The model-only mean exceeds both the review mean and the adjusted mean." width="576"></p>
+<p>The two uncorrected means use ordinary independent-sample normal
+intervals. The narrow model interval describes the average prediction.
+It omits classification bias. The corrected interval uses the ipd
+standard error.</p>
+<p>We also simulated 2,000 independent studies of 1,000 units each. The
+model detected 90% of positives in expectation. We varied prevalence (5%
+or 40%), false positive probability (5% or 30%) and review size (40 or
+250). Each combination had 250 trials. The target was the generating
+prevalence.</p>
+<p>With 250 reviews, the absolute estimated PPI++ bias was below 0.3
+percentage points in each scenario. Nominal 95% intervals covered the
+target in 93.6% to 96.4% of trials, with Monte Carlo standard errors of
+about 1.2 to 1.6 percentage points. With 40 reviews at 5% prevalence,
+both scenarios had 30 trials with no variation in the reviews. Those
+trials produced no interval. At the two false positive rates, 211 and
+219 of 220 fitted intervals covered the target. Counting all 250
+attempts, only 84.4% and 87.6% of studies delivered a covering interval.
+The repository includes the simulation code and results for both methods
+in <code>maintainer/simulation-1.4.R</code> and
+<code>maintainer/simulation-1.4.csv</code>.</p>
+</div>
+<div class="section level2">
+<h2 id="save-the-evidence">Save the evidence<a class="anchor" aria-label="anchor" href="#save-the-evidence"></a>
+</h2>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prov</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/foundry_provenance.html">foundry_provenance</a></span><span class="op">(</span><span class="va">ann</span>, reliability <span class="op">=</span> <span class="va">rel</span>, estimate <span class="op">=</span> <span class="va">fit</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="../reference/methods_paragraph.html">methods_paragraph</a></span><span class="op">(</span><span class="va">prov</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; We used foundryR 1.3.0 and deployment simulation to annotate 2400 units with codebook task-assistance v1.0.0. We planned 5 ratings per unit in realtime mode (temperature model default). 0 ratings failed or were missing. The human review set comprised 250 units (simple random design). For ai_applicable, 2400 of 2400 units had paired ratings and 204 fell short of stability criteria. Unanimity was 58.4%. Nominal alpha was 0.631 (95.0% CI 0.613 to 0.649). We compared 250 of 250 reviews with modal labels. Accuracy was 0.780 and kappa was 0.563. Using PPI++ in ipd 0.4.1 with 250 reviewed and 2150 unreviewed units, we estimated a mean of 0.3843 for ai_applicable (95.0% confidence interval 0.3347 to 0.4339). The prediction weight was 0.512. We retained 204 unstable units.</span></span>
+<span><span class="co">#&gt; We used foundryR 1.4.0 and deployment simulation to annotate 2400 units with codebook task-assistance v1.0.0. We planned 5 ratings per unit in realtime mode (temperature model default). 0 ratings failed or were missing. The human review set comprised 250 units (simple random design). For ai_applicable, 2400 of 2400 units had paired ratings and 204 fell short of stability criteria. Unanimity was 58.4%. Nominal alpha was 0.631 (95.0% CI 0.613 to 0.649). We compared 250 of 250 reviews with modal labels. Accuracy was 0.780 and kappa was 0.563. Using PPI++ in ipd 0.4.1 with 250 reviewed and 2150 unreviewed units, we estimated a mean of 0.3843 for ai_applicable (95.0% confidence interval 0.3347 to 0.4339). The prediction weight was 0.512. We retained 204 unstable units.</span></span>
 <span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/write_provenance.html">write_provenance</a></span><span class="op">(</span><span class="va">prov</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"inference-"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">tools</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/tools/fileutils.html" class="external-link">file_ext</a></span><span class="op">(</span><span class="va">paths</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "json" "md"</span></span></code></pre></div>
 <p>For the regression, pass <code>estimate = regression</code>. Keep the
-input tables, codebook and sampling record privately. The JSON file
-stores aggregate results and the method. Check variable and deployment
-names before sharing it.</p>
+input tables, codebook and sampling record privately. Save the joined
+covariates, transformations and regression confidence level with the
+script. The ipd fit does not retain the level as a separate setting.
+Linkage checks verify IDs, outcomes, predictions and review membership.
+They cannot verify external covariates. The JSON file stores aggregate
+results, the method, selected outcome and collapse rule. Check variable
+names, factor levels and deployment names before sharing it.</p>
 </div>
 <div class="section level2">
 <h2 id="when-the-correction-is-appropriate">When the correction is appropriate<a class="anchor" aria-label="anchor" href="#when-the-correction-is-appropriate"></a>
@@ -346,11 +384,16 @@ mistakes, tune the prompt on the same reviews, or count repeated tasks
 as independent observations.</p>
 <p>The wrapper fits an unweighted model. It does not calculate survey
 weights, stratified or cluster-robust variances, or finite-population
-corrections. For a stratified sample, inspect the sampling fractions and
-obtain an analysis that reflects the sampling design. With a small
-review sample or a rare category, the normal approximation can be poor.
-A proportion or interval can extend beyond zero or one. The package
-leaves these values visible.</p>
+corrections. A saved stratified design stops the unweighted fit. Use
+<code><a href="../reference/foundry_to_ipd.html">foundry_to_ipd()</a></code> with a design-aware analysis. A plain
+table of labels without design metadata cannot establish random
+sampling. The diagnostic flags this case. Prefer <a href="review-and-compare.html">verified import</a> over raw CSV
+input.</p>
+<p>For a stratified sample, inspect the sampling fractions and obtain an
+analysis that reflects the sampling design. With a small review sample
+or a rare category, the normal approximation can be poor. A proportion
+or interval can extend beyond zero or one. The package leaves these
+values visible.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

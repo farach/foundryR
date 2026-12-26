@@ -410,7 +410,7 @@ run_provenance |>
 #> # A tibble: 1 × 4
 #>   model      schema_hash                     package_version captured_at        
 #>   <chr>      <chr>                           <chr>           <dttm>             
-#> 1 gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.3.0           2026-12-26 01:23:26
+#> 1 gpt-5-nano c5ee5dc66f90546f2c3f053bd61847… 1.4.0           2026-12-26 02:29:37
 ```
 
 The codebook hash and schema hash are not substitutes for archiving the

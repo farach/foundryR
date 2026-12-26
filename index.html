@@ -33,7 +33,7 @@
 
     <a class="navbar-brand me-2" href="index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,6 +52,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
     <li><a class="dropdown-item" href="articles/corrected-inference.html">Correct model-based estimates</a></li>
+    <li><a class="dropdown-item" href="articles/review-and-compare.html">Blind review and compare runs</a></li>
     <li><a class="dropdown-item" href="articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="articles/documents.html">Document results as analysis data</a></li>
@@ -150,11 +151,48 @@
 <p>The second run read all 36 ratings from disk with <code>run_study(max_requests = 0)</code>. For longer studies, use a persistent cache directory and protect its contents as study data. The dollar cap checks estimated spend before requests. It cannot guarantee the final bill.</p>
 </div>
 <div class="section level2">
+<h2 id="compare-deployments-on-the-same-reviewed-tasks">Compare deployments on the same reviewed tasks<a class="anchor" aria-label="anchor" href="#compare-deployments-on-the-same-reviewed-tasks"></a>
+</h2>
+<p>How much accuracy does a more expensive deployment buy? This offline example compares two simulated runs using the same 60 reviews. The prices, labels and usage counts are synthetic. Positive differences favor the first run.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/farach/foundryR" class="external-link">foundryR</a></span><span class="op">)</span></span>
+<span><span class="va">demo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"comparison.rds"</span>, package <span class="op">=</span> <span class="st">"foundryR"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_compare.html">foundry_compare</a></span><span class="op">(</span>quick <span class="op">=</span> <span class="va">demo</span><span class="op">$</span><span class="va">a</span>, deep <span class="op">=</span> <span class="va">demo</span><span class="op">$</span><span class="va">b</span>, human <span class="op">=</span> <span class="va">demo</span><span class="op">$</span><span class="va">human</span>,</span>
+<span>                       boot <span class="op">=</span> <span class="fl">500</span>, seed <span class="op">=</span> <span class="fl">14</span><span class="op">)</span></span>
+<span><span class="va">cmp</span><span class="op">$</span><span class="va">summary</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"run"</span>, <span class="st">"usd_per_1000"</span>, <span class="st">"alpha"</span>, <span class="st">"unstable"</span>, <span class="st">"accuracy"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 5</span></span>
+<span><span class="co">#&gt;   run   usd_per_1000 alpha unstable accuracy</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;        &lt;dbl&gt; &lt;dbl&gt;    &lt;int&gt;    &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 quick         0.42 0.589       37    0.85</span></span>
+<span><span class="co">#&gt; 2 deep          1.68 0.611       35    0.933</span></span>
+<span><span class="va">cmp</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"compared"</span>, <span class="st">"accuracy_diff"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 4</span></span>
+<span><span class="co">#&gt;   compared accuracy_diff  lower  upper</span></span>
+<span><span class="co">#&gt;      &lt;int&gt;         &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1       60       -0.0833 -0.217 0.0254</span></span></code></pre></div>
+<p>The interval resamples matched reviews. The cost prices every rating afresh using the rates supplied for each run. To try the review process yourself, start with a blinded file and keep the private sampling record.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">design</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_gold_design.html">foundry_gold_design</a></span><span class="op">(</span><span class="va">demo</span><span class="op">$</span><span class="va">tasks</span>, <span class="fl">60</span>, seed <span class="op">=</span> <span class="fl">14</span><span class="op">)</span></span>
+<span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".csv"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/foundry_gold_export.html">foundry_gold_export</a></span><span class="op">(</span><span class="va">design</span>, <span class="va">path</span>, <span class="va">demo</span><span class="op">$</span><span class="va">book</span><span class="op">)</span></span>
+<span><span class="va">sheet</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="va">path</span>, colClasses <span class="op">=</span> <span class="st">"character"</span>, na.strings <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">sheet</span><span class="op">$</span><span class="va">help</span> <span class="op">&lt;-</span> <span class="va">demo</span><span class="op">$</span><span class="va">human</span><span class="op">$</span><span class="va">help</span>  <span class="co"># simulate returned decisions</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">sheet</span>, <span class="va">path</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">human</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_gold_export.html">foundry_gold_import</a></span><span class="op">(</span><span class="va">path</span>, <span class="va">design</span>, <span class="va">demo</span><span class="op">$</span><span class="va">book</span><span class="op">)</span></span>
+<span><span class="va">rel</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_reliability.html">foundry_reliability</a></span><span class="op">(</span><span class="va">demo</span><span class="op">$</span><span class="va">a</span>, <span class="va">human</span>, boot <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">14</span><span class="op">)</span></span>
+<span><span class="va">prov</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_provenance.html">foundry_provenance</a></span><span class="op">(</span><span class="va">demo</span><span class="op">$</span><span class="va">a</span>, <span class="va">rel</span>, gold <span class="op">=</span> <span class="va">design</span><span class="op">)</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"jsonvalidate"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"jsonvalidate"</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="st">"1.5.0"</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="reference/foundry_validate_provenance.html">foundry_validate_provenance</a></span><span class="op">(</span><span class="va">prov</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>The <a href="https://farach.github.io/foundryR/articles/review-and-compare.html">review and comparison guide</a> shows how to adjudicate two reviewers’ disagreements and plot costs, accuracy and confusion counts with optional ggplot2. With one rating per task, stability is unknown. Keep an independent review sample if you use these results to tune a prompt.</p>
+</div>
+<div class="section level2">
 <h2 id="correct-a-model-based-estimate-with-human-review">Correct a model-based estimate with human review<a class="anchor" aria-label="anchor" href="#correct-a-model-based-estimate-with-human-review"></a>
 </h2>
 <p>A model can agree with itself and still label too many tasks positive. How much does that change the estimate? The package includes an offline simulation of 2,400 tasks, five ratings per task and a random review sample of 250. The simulation lets us check the answer against the full set of known outcomes.</p>
 <p>Install the optional <a href="https://cran.r-project.org/package=ipd" class="external-link">ipd package</a> to fit the correction. The example runs locally without Azure credentials.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/farach/foundryR" class="external-link">foundryR</a></span><span class="op">)</span></span>
 <span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"inference.rds"</span>, package <span class="op">=</span> <span class="st">"foundryR"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_estimate.html">foundry_estimate</a></span><span class="op">(</span><span class="va">study</span><span class="op">$</span><span class="va">ann</span>, <span class="va">study</span><span class="op">$</span><span class="va">human</span><span class="op">)</span></span>
@@ -172,7 +210,7 @@
 <h2 id="check-one-set-of-labels">Check one set of labels<a class="anchor" aria-label="anchor" href="#check-one-set-of-labels"></a>
 </h2>
 <p>The package is built for workflows where model output becomes data you have to inspect, join, and defend. This example codes a few course comments, then compares the model labels with hand labels.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">comments</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  comment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="st">"The examples made the statistics much easier to understand."</span>,</span>
@@ -228,10 +266,10 @@
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <p>Install the released version from CRAN:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"foundryR"</span><span class="op">)</span></span></code></pre></div>
-<p>For 1.3.0, install from GitHub until CRAN carries this version. The optional <code>ipd</code> dependency for corrected estimates requires R 4.4 or later.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>For 1.4.0, install from GitHub until CRAN carries this version. The optional <code>ipd</code> dependency for corrected estimates requires R 4.4 or later.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"farach/foundryR"</span><span class="op">)</span></span>
 <span><span class="co"># For corrected estimates</span></span>
@@ -240,24 +278,24 @@
 <div class="section level2">
 <h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/farach/foundryR" class="external-link">foundryR</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/foundry_set_endpoint.html">foundry_set_endpoint</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"AZURE_FOUNDRY_ENDPOINT"</span><span class="op">)</span>, store <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/foundry_set_key.html">foundry_set_key</a></span><span class="op">(</span><span class="st">"your-api-key"</span>, store <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/foundry_check_setup.html">foundry_check_setup</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>For Microsoft Entra ID, replace the key line with a refreshable token provider:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/foundry_set_token_provider.html">foundry_set_token_provider</a></span><span class="op">(</span><span class="fu"><a href="reference/foundry_token_azure_cli.html">foundry_token_azure_cli</a></span><span class="op">(</span><span class="op">)</span>, scope <span class="op">=</span> <span class="st">"resource"</span><span class="op">)</span></span></code></pre></div>
 <p>Set <code>AZURE_FOUNDRY_MODEL</code> and <code>AZURE_FOUNDRY_EMBED_MODEL</code> to your deployment names, or pass deployment names through <code>model =</code>. A deployment can be named <code>course-coder</code> even when it runs base model <code>gpt-5-nano</code>.</p>
 <div class="section level3">
 <h3 id="find-a-deployment-and-stream-a-reply">Find a deployment and stream a reply<a class="anchor" aria-label="anchor" href="#find-a-deployment-and-stream-a-reply"></a>
 </h3>
 <p>With a project endpoint configured, use <code><a href="reference/foundry_deployments.html">foundry_deployments()</a></code> to find the name to pass to <code>model</code>. Check the SKU too. A batch deployment cannot serve an interactive request.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">deployed</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_deployments.html">foundry_deployments</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">deployed</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"model_name"</span>, <span class="st">"model_version"</span>, <span class="st">"sku"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <p>This example uses your configured text deployment. The callback prints the answer as it arrives. The final tibble keeps the text and token counts for analysis.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">answer</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_response.html">foundry_response</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Give one reason to pilot a survey."</span>,</span>
 <span>  store <span class="op">=</span> <span class="cn">FALSE</span>, verbosity <span class="op">=</span> <span class="st">"low"</span>,</span>
@@ -271,7 +309,7 @@
 <h3 id="transfer-embeddings-as-binary-data">Transfer embeddings as binary data<a class="anchor" aria-label="anchor" href="#transfer-embeddings-as-binary-data"></a>
 </h3>
 <p>For large collections, a deployment that supports <code>encoding_format = "base64"</code> can return compact float32 vectors. The result still works with <code><a href="reference/foundry_similarity.html">foundry_similarity()</a></code>.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vectors</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/foundry_embed_batch.html">foundry_embed_batch</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"geometry"</span>, <span class="st">"poetry"</span>, <span class="st">"trigonometry"</span><span class="op">)</span>,</span>
 <span>  dimensions <span class="op">=</span> <span class="fl">256</span>, encoding_format <span class="op">=</span> <span class="st">"base64"</span></span>
@@ -284,6 +322,7 @@
 <div class="section level2">
 <h2 id="when-to-use-foundryr">When to use foundryR<a class="anchor" aria-label="anchor" href="#when-to-use-foundryr"></a>
 </h2>
+<p>Use foundryR when you need to show how the labels behind an estimate were produced and checked. Start with a versioned codebook, collect repeated predictions, compare them with blinded reviews and carry the sample record through to the corrected estimate. Live annotation requires Microsoft Foundry. Review, comparison, estimation and reporting work offline on saved runs.</p>
 <p>The ellmer reference index lists provider chat constructors, stream helpers, tool definitions, structured-data type specifications, and batch chat helpers. It does not list embedding helpers, Azure Content Safety helpers, tidymodels recipe steps, or Microsoft Foundry cloud evaluation helpers.</p>
 <table class="table">
 <colgroup>

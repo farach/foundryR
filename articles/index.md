@@ -9,6 +9,8 @@
 
 - [Measure repeatability and check labels against human
   review](https://farach.github.io/foundryR/articles/measurement.md):
+- [Blind human review and compare annotation
+  runs](https://farach.github.io/foundryR/articles/review-and-compare.md):
 - [Correct model-based estimates with human
   review](https://farach.github.io/foundryR/articles/corrected-inference.md):
 - [From text to defensible

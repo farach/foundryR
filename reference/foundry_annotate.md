@@ -148,6 +148,10 @@ duplicate texts. Cache files hold labels and usage. Protect them and
 saved jobs as study data. Change the seed namespace or clear entries if
 a deployment changes in place.
 
+`.deployment` records the requested alias. `.model` and `.model_version`
+reflect service metadata when present, otherwise NA. Reusing an alias
+after a redeployment can return old cached labels.
+
 ## Examples
 
 ``` r

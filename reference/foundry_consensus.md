@@ -38,7 +38,7 @@ foundry_consensus(
 An annotation tibble with one row per unit. The lowest agreement across
 fields determines `.agreement`. Any missing replicate, unresolved vote
 or share below the threshold sets `.stable` to false. All units stay in
-the result. Agreement on one draw does not establish repeatability.
+the result. For one planned rating, agreement and stability are NA.
 
 ## Examples
 

@@ -54,12 +54,13 @@ and a configured deployment.
 
 ``` r
 
-review <- foundry_gold_design(tasks, n = 250, seed = 42)
-# Give reviewers only the sampled IDs, texts and codebook.
+review <- foundry_gold_design(tasks, n = 250, seed = 42, id = task_id, text = task)
 book <- attr(ann, "codebook")
+foundry_gold_export(review, "review.csv", book)
+saveRDS(review, "review-design.rds")
 ann <- foundry_annotate(tasks, task, book, id = task_id, reps = 5,
                         max_requests = 12000)
-human <- read.csv("reviewed-tasks.csv")  # task_id and ai_applicable
+human <- foundry_gold_import("reviewed-tasks.csv", readRDS("review-design.rds"), book)
 ```
 
 ## Check the units behind the estimate
@@ -115,11 +116,13 @@ fit[c("model_mean", "human_mean", "estimate", "std.error", "conf.low", "conf.hig
 #>   model_mean human_mean estimate std.error conf.low conf.high
 #>        <dbl>      <dbl>    <dbl>     <dbl>    <dbl>     <dbl>
 #> 1      0.548      0.364    0.384    0.0253    0.335     0.434
-fit[c("lambda", "n_labeled", "n_unlabeled", "n_unstable")]
-#> # A tibble: 1 × 4
-#>   lambda n_labeled n_unlabeled n_unstable
-#>    <dbl>     <int>       <int>      <int>
-#> 1  0.512       250        2150        204
+fit[c("lambda", "n_labeled", "n_unlabeled", "n_used", "n_unstable", "n_incomplete")]
+#> # A tibble: 1 × 6
+#>   lambda n_labeled n_unlabeled n_used n_unstable n_incomplete
+#>    <dbl>     <int>       <int>  <int>      <int>        <int>
+#> 1  0.512       250        2150   2400        204            0
+fit$diagnostic
+#> [1] NA
 ```
 
 The raw model share is **54.8%**. The human sample yields **36.4%**.
@@ -132,8 +135,11 @@ study$simulation_mean
 #> [1] 0.4045833
 ```
 
-The known share, 40.5%, falls inside this interval. One interval
-covering the answer does not establish coverage across studies.
+The population mixes two equally common groups with positive
+probabilities of 25% and 55%. The interval targets that population mean
+of 40.0%. The realized list of tasks has a share of 40.5%. This example
+fixes the group sizes for illustration. One study cannot establish
+interval coverage.
 
 ### Reconstruct the adjustment
 
@@ -241,22 +247,58 @@ In the ipd formula, `Y - f` identifies the human outcome and its
 prediction. ipd fits the adjustment internally. Separate intervals for
 two group means do not give an interval for their difference.
 
+## How much uncertainty is there?
+
+``` r
+
+plot(fit)
+```
+
+![The model-only mean exceeds both the review mean and the adjusted
+mean.](corrected-inference_files/figure-html/intervals-1.png)
+
+The two uncorrected means use ordinary independent-sample normal
+intervals. The narrow model interval describes the average prediction.
+It omits classification bias. The corrected interval uses the ipd
+standard error.
+
+We also simulated 2,000 independent studies of 1,000 units each. The
+model detected 90% of positives in expectation. We varied prevalence (5%
+or 40%), false positive probability (5% or 30%) and review size (40 or
+250). Each combination had 250 trials. The target was the generating
+prevalence.
+
+With 250 reviews, the absolute estimated PPI++ bias was below 0.3
+percentage points in each scenario. Nominal 95% intervals covered the
+target in 93.6% to 96.4% of trials, with Monte Carlo standard errors of
+about 1.2 to 1.6 percentage points. With 40 reviews at 5% prevalence,
+both scenarios had 30 trials with no variation in the reviews. Those
+trials produced no interval. At the two false positive rates, 211 and
+219 of 220 fitted intervals covered the target. Counting all 250
+attempts, only 84.4% and 87.6% of studies delivered a covering interval.
+The repository includes the simulation code and results for both methods
+in `maintainer/simulation-1.4.R` and `maintainer/simulation-1.4.csv`.
+
 ## Save the evidence
 
 ``` r
 
 prov <- foundry_provenance(ann, reliability = rel, estimate = fit)
 cat(methods_paragraph(prov))
-#> We used foundryR 1.3.0 and deployment simulation to annotate 2400 units with codebook task-assistance v1.0.0. We planned 5 ratings per unit in realtime mode (temperature model default). 0 ratings failed or were missing. The human review set comprised 250 units (simple random design). For ai_applicable, 2400 of 2400 units had paired ratings and 204 fell short of stability criteria. Unanimity was 58.4%. Nominal alpha was 0.631 (95.0% CI 0.613 to 0.649). We compared 250 of 250 reviews with modal labels. Accuracy was 0.780 and kappa was 0.563. Using PPI++ in ipd 0.4.1 with 250 reviewed and 2150 unreviewed units, we estimated a mean of 0.3843 for ai_applicable (95.0% confidence interval 0.3347 to 0.4339). The prediction weight was 0.512. We retained 204 unstable units.
+#> We used foundryR 1.4.0 and deployment simulation to annotate 2400 units with codebook task-assistance v1.0.0. We planned 5 ratings per unit in realtime mode (temperature model default). 0 ratings failed or were missing. The human review set comprised 250 units (simple random design). For ai_applicable, 2400 of 2400 units had paired ratings and 204 fell short of stability criteria. Unanimity was 58.4%. Nominal alpha was 0.631 (95.0% CI 0.613 to 0.649). We compared 250 of 250 reviews with modal labels. Accuracy was 0.780 and kappa was 0.563. Using PPI++ in ipd 0.4.1 with 250 reviewed and 2150 unreviewed units, we estimated a mean of 0.3843 for ai_applicable (95.0% confidence interval 0.3347 to 0.4339). The prediction weight was 0.512. We retained 204 unstable units.
 paths <- write_provenance(prov, tempfile("inference-"))
 tools::file_ext(paths)
 #> [1] "json" "md"
 ```
 
 For the regression, pass `estimate = regression`. Keep the input tables,
-codebook and sampling record privately. The JSON file stores aggregate
-results and the method. Check variable and deployment names before
-sharing it.
+codebook and sampling record privately. Save the joined covariates,
+transformations and regression confidence level with the script. The ipd
+fit does not retain the level as a separate setting. Linkage checks
+verify IDs, outcomes, predictions and review membership. They cannot
+verify external covariates. The JSON file stores aggregate results, the
+method, selected outcome and collapse rule. Check variable names, factor
+levels and deployment names before sharing it.
 
 ## When the correction is appropriate
 
@@ -269,8 +311,16 @@ as independent observations.
 
 The wrapper fits an unweighted model. It does not calculate survey
 weights, stratified or cluster-robust variances, or finite-population
-corrections. For a stratified sample, inspect the sampling fractions and
-obtain an analysis that reflects the sampling design. With a small
-review sample or a rare category, the normal approximation can be poor.
-A proportion or interval can extend beyond zero or one. The package
-leaves these values visible.
+corrections. A saved stratified design stops the unweighted fit. Use
+[`foundry_to_ipd()`](https://farach.github.io/foundryR/reference/foundry_to_ipd.md)
+with a design-aware analysis. A plain table of labels without design
+metadata cannot establish random sampling. The diagnostic flags this
+case. Prefer [verified
+import](https://farach.github.io/foundryR/articles/review-and-compare.md)
+over raw CSV input.
+
+For a stratified sample, inspect the sampling fractions and obtain an
+analysis that reflects the sampling design. With a small review sample
+or a rare category, the normal approximation can be poor. A proportion
+or interval can extend beyond zero or one. The package leaves these
+values visible.

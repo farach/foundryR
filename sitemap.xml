@@ -1,6 +1,7 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://farach.github.io/foundryR/404.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/LICENSE-text.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/RED-TEAM.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/annotation-workflow.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/api-support.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/audio.html</loc></url>
@@ -18,6 +19,7 @@
 <url><loc>https://farach.github.io/foundryR/articles/onet2r-integration.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/performance.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/responses-api.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/articles/review-and-compare.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/articles/tidymodels.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/authors.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/index.html</loc></url>
@@ -28,6 +30,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/codebook_schema_helpers.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/content_safety_error_body.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundryR-package.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_adjudicate.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_agent.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_agent_create.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_agent_delete.html</loc></url>
@@ -56,6 +59,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/foundry_chat.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_check_setup.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_codebook.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_compare.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_consensus.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_consistency.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_conversations.html</loc></url>
@@ -96,6 +100,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/foundry_get_project_endpoint.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_get_token.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_gold_design.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_gold_export.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_gold_join.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_grader_azure_ai.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_grader_label_model.html</loc></url>
@@ -151,6 +156,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/foundry_transcribe.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_translate_audio.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_usage.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/foundry_validate_provenance.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_vector_stores.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_video_defunct.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/foundry_web_search.html</loc></url>
@@ -158,6 +164,7 @@
 <url><loc>https://farach.github.io/foundryR/reference/get_content_safety_key.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/groundedness_error_body.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/index.html</loc></url>
+<url><loc>https://farach.github.io/foundryR/reference/measurement_plots.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/methods_paragraph.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/parse_shield_response.html</loc></url>
 <url><loc>https://farach.github.io/foundryR/reference/pipe.html</loc></url>

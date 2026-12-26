@@ -23,8 +23,21 @@ analysis.
   : Collapse replicate labels to one row per unit
 - [`foundry_gold_design()`](https://farach.github.io/foundryR/reference/foundry_gold_design.md)
   : Draw a blinded human review sample
+- [`foundry_gold_export()`](https://farach.github.io/foundryR/reference/foundry_gold_export.md)
+  [`foundry_gold_import()`](https://farach.github.io/foundryR/reference/foundry_gold_export.md)
+  : Exchange blinded labels with human reviewers
 - [`foundry_gold_join()`](https://farach.github.io/foundryR/reference/foundry_gold_join.md)
   : Validate and attach human labels by ID
+- [`foundry_adjudicate()`](https://farach.github.io/foundryR/reference/foundry_adjudicate.md)
+  : Check reviewer agreement and resolve disputed labels
+- [`foundry_compare()`](https://farach.github.io/foundryR/reference/foundry_compare.md)
+  : Compare completed annotation runs on the same units
+- [`foundry_validate_provenance()`](https://farach.github.io/foundryR/reference/foundry_validate_provenance.md)
+  : Validate an annotation record against its versioned JSON schema
+- [`plot(`*`<foundry_reliability>`*`)`](https://farach.github.io/foundryR/reference/measurement_plots.md)
+  [`plot(`*`<foundry_comparison>`*`)`](https://farach.github.io/foundryR/reference/measurement_plots.md)
+  [`plot(`*`<foundry_estimate>`*`)`](https://farach.github.io/foundryR/reference/measurement_plots.md)
+  : Plot agreement, cost and corrected estimates
 - [`foundry_reliability()`](https://farach.github.io/foundryR/reference/foundry_reliability.md)
   : Measure repeatability and compare consensus with human labels
 - [`report()`](https://farach.github.io/foundryR/reference/report.md) :

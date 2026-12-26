@@ -1,5 +1,41 @@
 # Changelog
 
+## foundryR 1.4.0
+
+- [`foundry_gold_export()`](https://farach.github.io/foundryR/reference/foundry_gold_export.md)
+  and
+  [`foundry_gold_import()`](https://farach.github.io/foundryR/reference/foundry_gold_export.md)
+  exchange blinded UTF-8 review sheets. Save the design with
+  [`saveRDS()`](https://rdrr.io/r/base/readRDS.html). Recreate earlier
+  unhashed designs from the original population, seed and row order
+  before linking them to new analyses.
+- [`foundry_adjudicate()`](https://farach.github.io/foundryR/reference/foundry_adjudicate.md)
+  reports pairwise human agreement, lists unresolved judgments and
+  applies explicit decisions.
+  [`foundry_compare()`](https://farach.github.io/foundryR/reference/foundry_compare.md)
+  compares completed runs on matching IDs and texts with paired
+  bootstrap intervals and cost per 1,000 units.
+- One rating now gives missing stability and agreement. Reliability
+  reports unresolved predictions and missing and excluded reviews.
+  [`foundry_estimate()`](https://farach.github.io/foundryR/reference/foundry_estimate.md)
+  rejects known stratified samples and reports incomplete ratings and
+  sample diagnostics. Use
+  [`foundry_to_ipd()`](https://farach.github.io/foundryR/reference/foundry_to_ipd.md)
+  to prepare data for a design-aware analysis.
+- `.deployment` retains the requested alias. `.model` and
+  `.model_version` now record only service-supplied identities. Missing
+  identities, including old cache entries, stay missing.
+- Annotation provenance 1.1 records data, sample and design fingerprints
+  and checks sample linkage.
+  [`foundry_validate_provenance()`](https://farach.github.io/foundryR/reference/foundry_validate_provenance.md)
+  checks objects and files against the bundled schema with optional
+  jsonvalidate.
+- New [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods
+  use optional ggplot2 for alpha, agreement distributions, confusion
+  matrices, cost versus accuracy and intervals for means. The vignettes
+  include an offline two-reviewer workflow and a simulation of interval
+  coverage.
+
 ## foundryR 1.3.0
 
 - [`foundry_estimate()`](https://farach.github.io/foundryR/reference/foundry_estimate.md)

@@ -15,7 +15,7 @@ weight from the data. PPI fixes it at one."><meta property="og:image" content="h
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,7 @@ weight from the data. PPI fixes it at one."><meta property="og:image" content="h
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
     <li><a class="dropdown-item" href="../articles/corrected-inference.html">Correct model-based estimates</a></li>
+    <li><a class="dropdown-item" href="../articles/review-and-compare.html">Blind review and compare runs</a></li>
     <li><a class="dropdown-item" href="../articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
@@ -145,7 +146,11 @@ a fixed weight of one.</p></dd>
     <p>A one-row tibble with model-only and human-only means, corrected
 estimate, standard error, two-sided interval, prediction weight
 (<code>lambda</code>), counts and settings. Supply it as <code>estimate</code> to
-<code><a href="foundry_provenance.html">foundry_provenance()</a></code>.</p>
+<code><a href="foundry_provenance.html">foundry_provenance()</a></code>. Inspect <code>diagnostic</code> for small groups (below 30),
+rare classes (below 10 reviews), incomplete ratings, constant predictions
+or missing design metadata. These are screening heuristics. <code>n_used</code>
+counts all units and <code>n_incomplete</code> counts units missing ratings.
+Known stratified designs require a separate design-aware analysis.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -165,7 +170,7 @@ Prediction-Powered Inference. <a href="https://doi.org/10.48550/arXiv.2311.01453
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ipd"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ipd"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"ipd"</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="st">"0.4.1"</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">study</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"inference.rds"</span>, package <span class="op">=</span> <span class="st">"foundryR"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">foundry_estimate</span><span class="op">(</span><span class="va">study</span><span class="op">$</span><span class="va">ann</span>, <span class="va">study</span><span class="op">$</span><span class="va">human</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">fit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"model_mean"</span>, <span class="st">"human_mean"</span>, <span class="st">"estimate"</span>, <span class="st">"conf.low"</span>, <span class="st">"conf.high"</span><span class="op">)</span><span class="op">]</span></span></span>

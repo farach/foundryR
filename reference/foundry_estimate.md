@@ -68,6 +68,11 @@ A one-row tibble with model-only and human-only means, corrected
 estimate, standard error, two-sided interval, prediction weight
 (`lambda`), counts and settings. Supply it as `estimate` to
 [`foundry_provenance()`](https://farach.github.io/foundryR/reference/foundry_provenance.md).
+Inspect `diagnostic` for small groups (below 30), rare classes (below 10
+reviews), incomplete ratings, constant predictions or missing design
+metadata. These are screening heuristics. `n_used` counts all units and
+`n_incomplete` counts units missing ratings. Known stratified designs
+require a separate design-aware analysis.
 
 ## Details
 
@@ -89,7 +94,7 @@ Prediction-Powered Inference.
 
 ``` r
 # \donttest{
-if (requireNamespace("ipd", quietly = TRUE)) {
+if (requireNamespace("ipd", quietly = TRUE) && utils::packageVersion("ipd") >= "0.4.1") {
   study <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
   fit <- foundry_estimate(study$ann, study$human)
   fit[c("model_mean", "human_mean", "estimate", "conf.low", "conf.high")]

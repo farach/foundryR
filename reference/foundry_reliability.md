@@ -44,7 +44,9 @@ foundry_reliability(
 
 - boot:
 
-  Number of bootstrap draws. Set to zero to skip intervals.
+  Number of bootstrap draws. Use zero to skip intervals or at least two.
+  Inspect `valid_draws`. An alpha interval requires at least two finite
+  draws. Use many more for a stable percentile interval.
 
 - conf:
 
@@ -62,7 +64,10 @@ foundry_reliability(
 ## Value
 
 A `foundry_reliability` list with `summary`, `per_class` and `confusion`
-tibbles and resampling metadata. Undefined statistics are NA.
+tibbles and resampling metadata. Undefined statistics are NA. The
+summary counts unresolved modal predictions across all units, missing
+reviews within the review set, and observed reviews excluded from
+comparisons because the prediction was unresolved.
 
 ## Details
 

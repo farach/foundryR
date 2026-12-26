@@ -63,8 +63,12 @@ row order is safe.
 ``` r
 
 answers <- read.csv(system.file("extdata", "task-review.csv", package = "foundryR"))
-human <- review$sample
-human$ai_applicable <- answers$ai_applicable[match(human$task_id, answers$task_id)]
+sheet <- tempfile(fileext = ".csv")
+foundry_gold_export(review, sheet, book)
+labels <- read.csv(sheet, colClasses = "character", na.strings = character())
+labels$ai_applicable <- answers$ai_applicable[match(labels$task_id, answers$task_id)]
+write.csv(labels, sheet, row.names = FALSE)
+human <- foundry_gold_import(sheet, review, book)
 ```
 
 Proportional allocation can leave a small group unrepresented. Check the
@@ -95,14 +99,16 @@ run_study <- function(dry_run = FALSE, max_requests = 36L) {
 
 ``` r
 
-run_study(dry_run = TRUE)
+print(run_study(dry_run = TRUE), width = Inf)
 ```
 
     #> # A tibble: 1 × 9
     #>   units  reps requests cached reused mode     input_tokens output_tokens
     #>   <int> <int>    <int>  <int>  <int> <chr>           <dbl>         <dbl>
     #> 1    12     3       36      0      0 realtime        15645          9216
-    #> # ℹ 1 more variable: est_cost_usd <dbl>
+    #>   est_cost_usd
+    #>          <dbl>
+    #> 1       0.0341
 
 The dry run makes no requests. The input allowance uses bytes plus
 framing overhead and the output allowance uses the full per-request
@@ -135,7 +141,7 @@ foundry_cache_status(cache, book)
 #> # A tibble: 1 × 2
 #>   entries bytes
 #>     <int> <dbl>
-#> 1      36  5667
+#> 1      36  6675
 table(again$.from_cache)
 #> 
 #> TRUE 
@@ -146,10 +152,13 @@ Use a persistent directory for a longer study. Each completed chunk
 writes successful labels and usage to disk. A rerun retries only missing
 entries. The cache key includes the deployment, endpoint hash, codebook,
 settings, text hash and replicate number. Identical texts share a
-request within each replicate. Use `cache = FALSE` when duplicate texts
-should be independent. Changing `seed` starts a new cache namespace. It
-does not control model randomness. Sensitive labels still require
-protection. Clear just this codebook with
+request within each replicate. Shared draws (`.shared`) can make the
+units dependent, which violates the usual assumptions behind the
+bootstrap and corrected intervals. Use `cache = FALSE` to request
+separate draws. Repeated observations of the same underlying unit still
+need a design-aware analysis. Changing `seed` starts a new cache
+namespace. It does not control model randomness. Sensitive labels still
+require protection. Clear just this codebook with
 `foundry_cache_clear(cache, codebook = book)`.
 
 ## See where the model changes its mind
@@ -176,7 +185,8 @@ returned no. With three draws, a two-to-one vote falls below the default
 80% threshold. The label stays in the table with `.stable = FALSE`. Ties
 have no winning label. Missing ratings count against agreement and
 always flag the unit. For several fields, the lowest share determines
-the row flag.
+the row flag. With one planned rating, the label remains usable but
+agreement and stability are unknown (`NA`).
 
 ## Compare repeatability with human agreement
 
@@ -224,6 +234,56 @@ Check `rel$summary$reviewed` and `rel$summary$compared` for exclusions.
 The long confusion table shows observed pairs. Omitted cells have zero
 counts. High repeatability can coexist with consistently wrong labels.
 
+``` r
+
+plot(rel)
+```
+
+![Repeatability estimate and a wide bootstrap interval for the four
+tasks in each of three
+groups.](measurement_files/figure-html/alpha-1.png)
+
+For multiple reviewers, see [Blind human review and compare annotation
+runs](https://farach.github.io/foundryR/articles/review-and-compare.md).
+It shows how to check the original texts, resolve disagreements, and
+compare two deployments at different prices.
+
+## What happens on a fresh run?
+
+We repeated the same live pilot with an empty cache. Both recordings are
+bundled so this comparison runs offline. The first replay omits the
+returned model ID because it was not recorded. The second captured
+`gpt-5-nano` without a separate version. In a live analysis, run the
+same function with a new cache directory.
+
+``` r
+
+cache <- tempfile("fresh-pilot-")
+fresh <- run_study()
+```
+
+``` r
+
+repeat_check <- foundry_compare(original = ann, fresh = fresh, human = human,
+                                boot = 0)
+repeat_check$summary[c("run", "alpha", "unstable", "compared", "accuracy")]
+#> # A tibble: 2 × 5
+#>   run      alpha unstable compared accuracy
+#>   <chr>    <dbl>    <int>    <int>    <dbl>
+#> 1 original 0.567        4        6    0.833
+#> 2 fresh    0.757        2        6    0.5
+repeat_check$pairs[c("paired", "agreement", "alpha")]
+#> # A tibble: 1 × 3
+#>   paired agreement alpha
+#>    <int>     <dbl> <dbl>
+#> 1     12      0.75 0.489
+```
+
+The first run matched five of six review answers, the repeat three of
+six. In the second run, alpha increased even as accuracy fell. The
+review sample is small and stratified. These unweighted results describe
+this pilot. They cannot identify why the predictions changed.
+
 ## Prepare for a corrected estimate
 
 [`foundry_to_ipd()`](https://farach.github.io/foundryR/reference/foundry_to_ipd.md)
@@ -241,8 +301,10 @@ table(pilot$set_label, pilot$.stable)
 ```
 
 This pilot has just six synthetic review answers selected by stratum.
-Use it to check the data layout. For a complete analysis with a larger
-random review sample, follow [Correct model-based estimates with human
+Use it to check the data layout.
+[`foundry_estimate()`](https://farach.github.io/foundryR/reference/foundry_estimate.md)
+rejects this design. For a complete analysis with a larger random review
+sample, follow [Correct model-based estimates with human
 review](https://farach.github.io/foundryR/articles/corrected-inference.md).
 
 ## Save what someone else needs to audit the run
@@ -283,20 +345,35 @@ prov$usage
 #> $est_cost_usd
 #> [1] 0.004917
 cat(methods_paragraph(prov))
-#> We used foundryR 1.3.0 and deployment gpt-5-nano to annotate 12 units with codebook task-assistance v1.0.0. We planned 3 ratings per unit in realtime mode (temperature model default). 0 ratings failed or were missing. The human review set comprised 6 units (proportional stratified design). For ai_applicable, 12 of 12 units had paired ratings and 4 fell short of stability criteria. Unanimity was 66.7%. Nominal alpha was 0.567 (95.0% CI 0.136 to 0.891). We compared 6 of 6 reviews with modal labels. Accuracy was 0.833 and kappa was 0.667.
+#> We used foundryR 1.4.0 and deployment gpt-5-nano to annotate 12 units with codebook task-assistance v1.0.0. We planned 3 ratings per unit in realtime mode (temperature model default). 0 ratings failed or were missing. The human review set comprised 6 units (proportional stratified design). For ai_applicable, 12 of 12 units had paired ratings and 4 fell short of stability criteria. Unanimity was 66.7%. Nominal alpha was 0.567 (95.0% CI 0.136 to 0.891). We compared 6 of 6 reviews with modal labels. Accuracy was 0.833 and kappa was 0.667.
 paths <- write_provenance(prov, tempfile("task-study-"))
 tools::file_ext(paths)
 #> [1] "json" "md"
+if (requireNamespace("jsonvalidate", quietly = TRUE) && utils::packageVersion("jsonvalidate") >= "1.5.0") {
+  stopifnot(foundry_validate_provenance(paths[1]))
+}
 ```
 
 Choose a permanent path such as `"study-01"` to keep the JSON record and
 Markdown paragraph. The record contains aggregate results, a schema and
-a hash of the endpoint. Check deployment names, schema descriptions and
+a hash of the endpoint. The record omits class rows for free-text and
+numeric responses. Check deployment names, schema descriptions and
 strata before sharing. Save the codebook, review file and annotation
 rows securely alongside the record so you can reproduce the analysis.
 
+## Limitations
+
+The three ratings share a deployment and instructions. High agreement
+does not establish validity, and a six-task review cannot establish
+subgroup accuracy. A seed selects a review sample or cache namespace. It
+cannot freeze a hosted model. Compare `.deployment` with `.model` and
+`.model_version`. The latter two are missing when the service omits
+them, as in this replay. After a deployment changes, start a fresh cache
+and keep the old outputs. The annotation transport currently targets
+Microsoft Foundry. You can analyze saved tables offline in R.
+
 For delayed processing, see [Batch
-annotation](https://farach.github.io/foundryR/articles/files-batches.md).
+annotation](https://farach.github.io/foundryR/articles/files-batches.html).
 To compare a single set of labels with a reference, see [From text to
 defensible
-estimates](https://farach.github.io/foundryR/articles/annotation-workflow.md).
+estimates](https://farach.github.io/foundryR/articles/annotation-workflow.html).

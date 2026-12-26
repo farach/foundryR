@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">foundryR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Measure text</h6></li>
     <li><a class="dropdown-item" href="../articles/corrected-inference.html">Correct model-based estimates</a></li>
+    <li><a class="dropdown-item" href="../articles/review-and-compare.html">Blind review and compare runs</a></li>
     <li><a class="dropdown-item" href="../articles/measurement.html">Repeatability and human review</a></li>
     <li><a class="dropdown-item" href="../articles/annotation-workflow.html">From text to defensible estimates</a></li>
     <li><a class="dropdown-item" href="../articles/documents.html">Document results as analysis data</a></li>
@@ -68,6 +69,18 @@
       <small>Source: <a href="https://github.com/farach/foundryR/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.4.0" id="foundryr-140">foundryR 1.4.0<a class="anchor" aria-label="anchor" href="#foundryr-140"></a></h2>
+<ul><li>
+<code><a href="../reference/foundry_gold_export.html">foundry_gold_export()</a></code> and <code><a href="../reference/foundry_gold_export.html">foundry_gold_import()</a></code> exchange blinded UTF-8 review sheets. Save the design with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>. Recreate earlier unhashed designs from the original population, seed and row order before linking them to new analyses.</li>
+<li>
+<code><a href="../reference/foundry_adjudicate.html">foundry_adjudicate()</a></code> reports pairwise human agreement, lists unresolved judgments and applies explicit decisions. <code><a href="../reference/foundry_compare.html">foundry_compare()</a></code> compares completed runs on matching IDs and texts with paired bootstrap intervals and cost per 1,000 units.</li>
+<li>One rating now gives missing stability and agreement. Reliability reports unresolved predictions and missing and excluded reviews. <code><a href="../reference/foundry_estimate.html">foundry_estimate()</a></code> rejects known stratified samples and reports incomplete ratings and sample diagnostics. Use <code><a href="../reference/foundry_to_ipd.html">foundry_to_ipd()</a></code> to prepare data for a design-aware analysis.</li>
+<li>
+<code>.deployment</code> retains the requested alias. <code>.model</code> and <code>.model_version</code> now record only service-supplied identities. Missing identities, including old cache entries, stay missing.</li>
+<li>Annotation provenance 1.1 records data, sample and design fingerprints and checks sample linkage. <code><a href="../reference/foundry_validate_provenance.html">foundry_validate_provenance()</a></code> checks objects and files against the bundled schema with optional jsonvalidate.</li>
+<li>New <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods use optional ggplot2 for alpha, agreement distributions, confusion matrices, cost versus accuracy and intervals for means. The vignettes include an offline two-reviewer workflow and a simulation of interval coverage.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.3.0" id="foundryr-130">foundryR 1.3.0<a class="anchor" aria-label="anchor" href="#foundryr-130"></a></h2>
 <ul><li>
