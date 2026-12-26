@@ -85,8 +85,11 @@ answers. This small example illustrates the difference between
 repeatability and agreement with a reference.
 
 The second run read all 36 ratings from disk with
-`run_study(max_requests = 0)`. For longer studies, use a persistent
-cache directory and protect its contents as study data. The dollar cap
+`run_study(max_requests = 0)`. The default annotation cache keeps up to
+100 MiB of the newest records. For longer studies, set `cache_dir` to a
+protected project directory. These directories are never pruned
+automatically. Preview removals with
+`foundry_cache_prune(cache, max_bytes = 50 * 1024^2)`. The dollar cap
 checks estimated spend before requests. It cannot guarantee the final
 bill.
 
@@ -264,14 +267,10 @@ Install the released version from CRAN:
 install.packages("foundryR")
 ```
 
-For 1.4.0, install from GitHub until CRAN carries this version. The
-optional `ipd` dependency for corrected estimates requires R 4.4 or
+The optional `ipd` dependency for corrected estimates requires R 4.4 or
 later.
 
 ``` r
-# install.packages("pak")
-pak::pak("farach/foundryR")
-# For corrected estimates
 install.packages("ipd")
 ```
 

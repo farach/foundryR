@@ -51,6 +51,7 @@ annotation_prepare <- function(texts, ids, book, settings, meta, cache, cache_di
   source <- seq_along(unit)
   hits <- rep(FALSE, length(unit))
   paths <- NULL
+  managed <- cache && is.null(cache_dir) && is.null(getOption("foundryR.cache_dir"))
   if (cache) {
     source[valid] <- match(keys[valid], keys)
     paths <- file.path(annotation_cache_root(cache_dir), book$hash, paste0(keys, ".json"))
@@ -63,7 +64,7 @@ annotation_prepare <- function(texts, ids, book, settings, meta, cache, cache_di
     }
   }
   list(ids = ids, unit = unit, reps = reps, hashes = hashes, keys = keys,
-       rows = rows, source = source, hits = hits, paths = paths,
+       rows = rows, source = source, hits = hits, paths = paths, managed = managed,
        pending = which(valid & !hits & source == seq_along(unit)),
        book = book, meta = meta)
 }

@@ -1,56 +1,41 @@
-## Update from 1.0.0
+## Update from CRAN 1.0.0 to 1.4.0
 
-foundryR 1.4.0 adds data-frame workflows for annotation, human review,
-model comparisons and prediction-powered estimates. It also includes the
-service client updates and batch fixes since 1.0.0. NEWS.md lists changes
-for each intervening version.
+This submission combines the changes developed on GitHub since the last
+CRAN release, 1.0.0. Versions 1.1.0 through 1.3.0 were development
+milestones on GitHub.
 
-The package uses the optional ipd package for inference. Its intercept-only
-OLS implementation estimates the corrected mean. Estimation requires an
-ipd-compatible R version. Review, comparison and data preparation work
-without ipd. ggplot2 and jsonvalidate are optional.
+- 1.1.0 and 1.1.1 updated the service clients and fixed batch result matching.
+- 1.2.0 introduced repeated annotations, reliability measures and review sampling.
+- 1.3.0 added prediction-powered estimates using the optional ipd package.
+- 1.4.0 adds blinded review, adjudication, paired comparisons, plots and
+  provenance validation. It also bounds the default annotation cache.
+
+NEWS.md details each version. Estimation uses an intercept-only model in
+ipd and requires R 4.4 or later. Data preparation, review and comparison
+work without ipd. Plotting and schema validation use optional packages.
+
+The default annotation cache under tools::R_user_dir() is trimmed to
+100 MiB after realtime annotation or batch collection. Explicit study
+directories are managed by the caller. foundry_cache_prune() previews
+removals by default.
 
 ## Release archive checks
 
-GitHub Actions built foundryR_1.4.0.tar.gz from commit
-`85175cd7a4301b16e47898ede1fd6e6cdd147d98`.
-The archive SHA-256 is
-`062194c656c6f7d62207d9d703f4c4685c6bc78c0073cb32bd8cfaf7996079ef`.
+The updated archive is being rebuilt and checked. Results for the
+earlier 1.4.0 candidate do not apply to this revision.
 
-All five jobs verified that checksum and finished R CMD check --as-cran
---run-donttest with 0 errors, 0 warnings and 0 notes.
+## Tests and examples
 
-- Ubuntu 26.04.1 x86_64, R 4.6.2 including the PDF manual.
-- Ubuntu 26.04.1 x86_64, R-devel (2026-12-24 r91153) and R 4.5.3.
-- Windows Server 2025 x86_64, R 4.6.2.
-- macOS 26.7.3 ARM64, R 4.6.2.
+Checks and examples run without Microsoft Foundry credentials. The
+measurement guide replays recorded ratings for synthetic text. The
+remaining studies and human labels are synthetic. Building the vignettes
+requires no resource names, authentication data or live requests.
 
-[Archive and check logs](https://github.com/farach/foundryR/actions/runs/51884568191)
-and [package tests and examples](https://github.com/farach/foundryR/actions/runs/51883925014).
-
-Win-builder accepted the same archive for R-release and R-devel.
-The maintainer should confirm both emailed reports before submission.
-
-## Local R CMD check results
-
-Windows x86_64, R 4.6.1, same source archive as above.
-R CMD check --run-donttest --timings --no-manual completed with
-0 errors, 0 warnings and 0 notes. The source audit included the three
-measurement vignettes and excluded development and private files.
-
-## Validation
-
-The package checks and examples run without Microsoft Foundry credentials.
-The measurement guide replays recorded ratings for synthetic text. The
-other measurement studies and human labels are synthetic. No resource
-names, authentication data or live service requests are needed to build
-the vignettes.
-
-The maintainer ran the full offline test suite on Windows with R 4.6.1.
-2,024 expectations passed with no failures or warnings. Ten opt-in live
-tests were skipped offline and passed in a separate Azure run. All 126
-example topics passed the isolated example check, including extended
-examples. All standard examples completed in under five seconds per topic.
+On Windows with R 4.6.1, 2,063 offline expectations passed with no
+failures or warnings. Ten opt-in tests skipped offline passed in a
+separate Azure run. All 127 example topics passed the isolated check,
+including extended examples. Every standard example ran in under five
+seconds per topic. URL checks reported no issues.
 
 ## Reverse dependencies
 

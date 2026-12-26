@@ -105,6 +105,7 @@ reference:
       - foundry_annotate
       - foundry_annotate_status
       - foundry_cache_status
+      - foundry_cache_prune
       - foundry_consensus
       - foundry_gold_design
       - foundry_gold_export

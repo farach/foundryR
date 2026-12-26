@@ -83,6 +83,7 @@ foundry_annotate_collect <- function(job, endpoint = NULL, api_key = NULL, token
   if (!status %in% c("completed", "failed", "cancelled", "expired")) {
     cli::cli_abort("Batch is still {.val {status}}. Check again later.")
   }
+  on.exit(annotation_maintain(job), add = TRUE)
   if (!length(job$pending)) return(annotation_finish(job))
   annotation_specs(job$book)
   if (!identical(job$book$hash, job$meta$codebook_hash)) {

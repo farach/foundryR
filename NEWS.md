@@ -1,5 +1,6 @@
 # foundryR 1.4.0
 
+- The default annotation cache keeps up to 100 MiB of the newest records. Project caches are preserved. Use `foundry_cache_prune()` to preview or remove older entries, optionally for one codebook.
 - `foundry_gold_export()` and `foundry_gold_import()` exchange blinded UTF-8 review sheets. Save the design with `saveRDS()`. Recreate earlier unhashed designs from the original population, seed and row order before linking them to new analyses.
 - `foundry_adjudicate()` reports pairwise human agreement, lists unresolved judgments and applies explicit decisions. `foundry_compare()` compares completed runs on matching IDs and texts with paired bootstrap intervals and cost per 1,000 units.
 - One rating now gives missing stability and agreement. Reliability reports unresolved predictions and missing and excluded reviews. `foundry_estimate()` rejects known stratified samples and reports incomplete ratings and sample diagnostics. Use `foundry_to_ipd()` to prepare data for a design-aware analysis.

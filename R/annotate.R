@@ -32,7 +32,8 @@
 #'   per token for the selected mode. Required for a dollar budget.
 #' @param max_output_tokens Per-request output limit including reasoning.
 #' @param cache_dir Root directory. Defaults to option `foundryR.cache_dir`
-#'   or the foundryR user cache.
+#'   or the foundryR user cache. Only the default user cache is trimmed
+#'   automatically to 100 MiB. See [foundry_cache_prune()].
 #' @param chunk_size Number of requests between cache checkpoints.
 #' @param max_active Maximum concurrent realtime requests.
 #' @param dry_run Return a plan without sending requests or writing cache entries.
@@ -187,6 +188,7 @@ annotate_backend.default <- function(job, inputs, prompt, route, api_key, token,
   if (job$meta$mode == "batch") {
     return(annotation_submit(job, inputs, prompt, route$endpoint, api_key, token))
   }
+  on.exit(annotation_maintain(job), add = TRUE)
   i <- job$pending
   codebook <- job$book
   model <- job$meta$model

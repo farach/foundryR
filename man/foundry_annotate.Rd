@@ -66,7 +66,8 @@ per token for the selected mode. Required for a dollar budget.}
 \item{max_output_tokens}{Per-request output limit including reasoning.}
 
 \item{cache_dir}{Root directory. Defaults to option \code{foundryR.cache_dir}
-or the foundryR user cache.}
+or the foundryR user cache. Only the default user cache is trimmed
+automatically to 100 MiB. See \code{\link[=foundry_cache_prune]{foundry_cache_prune()}}.}
 
 \item{chunk_size}{Number of requests between cache checkpoints.}
 
