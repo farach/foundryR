@@ -31,6 +31,16 @@
 #'   as fractions of all units in the group. Accuracy describes resolved
 #'   reviews without design weights. Groups with fewer than 30 comparisons
 #'   are flagged for inspection. Empty comparisons have a zero-count row.
+#' @param design Optional [foundry_gold_design()] to cross-check against
+#'   the design retained by `human` when weighting.
+#' @param weighted Use inverse selection probabilities from the recorded
+#'   review. The default is descriptive. With weighting, accuracy, kappa
+#'   and class rates describe reviewed cases with resolved predictions.
+#'   Raw counts remain alongside estimated population totals. The optional
+#'   survey package provides linearized ratio standard errors. Pointwise
+#'   normal limits are omitted for missing reviews or insufficient variation
+#'   outside a census. No adjustment is made for nonresponse. `npv` is
+#'   negative predictive value. Alpha still describes all replicate ratings.
 #' @return A `foundry_reliability` list with `summary`, `per_class` and
 #'   `confusion` tibbles and resampling metadata. Undefined statistics are NA.
 #'   The summary counts unresolved modal predictions across all units,
@@ -55,7 +65,7 @@
 foundry_reliability <- function(ann, human = NULL, by = NULL,
                                 level = c("nominal", "ordinal"), boot = 1000L,
                                 conf = 0.95, seed = NULL, threshold = 0.8,
-                                group_by = NULL, data = NULL) {
+                                group_by = NULL, data = NULL, design = NULL, weighted = FALSE) {
   g <- measurement_groups(ann)
   level <- match.arg(level)
   boot <- measurement_integer(boot, "boot", 0)
@@ -74,6 +84,7 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
   }
   joined <- if (!is.null(human)) foundry_gold_join(ann, human)
   if (boot || !is.null(seed)) seed <- measurement_seed(seed)
+  sampling <- validation_sample(ann, human, design, weighted)
   group <- rlang::enexpr(group_by)
   if (is.null(group) && !is.null(data)) cli::cli_abort("Specify {.arg group_by} with {.arg data}.")
   tables <- if (is.null(group)) {
@@ -82,6 +93,7 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
     subgroup_tables(ann, human, joined, g, fields, level, boot, conf, seed, threshold,
                     rlang::as_name(group), data)
   }
+  if (weighted) tables <- weighted_validation(tables, ann, human, g, sampling, conf, threshold)
   structure(c(tables, list(
     level = level, boot = boot, conf = conf,
     seed = seed, threshold = threshold, run = annotation_signature(ann),
@@ -265,6 +277,7 @@ report <- function(x) {
         text <- paste(text, "No reviewed units had a resolved modal label.")
       }
     }
+    if (isTRUE(x$weighted)) text <- paste(text, "Human comparisons use inverse selection weights.")
     if (!is.null(x$group_by)) {
       text <- paste(x$group_by, r$group, "-", text,
                     sprintf("Compared %d of %d units. Accuracy describes resolved reviews.", r$compared, r$units))

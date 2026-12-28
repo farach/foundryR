@@ -17,7 +17,8 @@ foundry_study(
   pilot = NULL,
   runs = NULL,
   boot = 0L,
-  seed = 42L
+  seed = 42L,
+  weighted = isTRUE(reliability$weighted)
 )
 
 foundry_validate_study(study)
@@ -35,7 +36,7 @@ a named list of the original imported tables used for adjudication.}
 \item{adjudication}{For multiple reviewers, the corresponding
 \code{\link[=foundry_adjudicate]{foundry_adjudicate()}} result, including any decisions.}
 
-\item{estimate}{Optional \code{\link[=foundry_estimate]{foundry_estimate()}} result.}
+\item{estimate}{Optional \code{\link[=foundry_estimate]{foundry_estimate()}} or \code{\link[=foundry_regress]{foundry_regress()}} result.}
 
 \item{reliability}{Optional \code{\link[=foundry_reliability]{foundry_reliability()}} result on these reviews,
 possibly grouped. Grouping data are retained privately.}
@@ -49,6 +50,9 @@ made on a separate pilot. Otherwise replay it on this study's reviews.}
 with the primary run using \code{\link[=foundry_compare]{foundry_compare()}}.}
 
 \item{boot, seed}{Bootstrap draws and seed for the optional paired comparison.}
+
+\item{weighted}{Use design-weighted comparisons for additional runs.
+Defaults to the weighting of the supplied reliability result.}
 
 \item{study}{A trusted object from \code{foundry_study()}.}
 }

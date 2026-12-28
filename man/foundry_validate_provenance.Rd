@@ -14,7 +14,7 @@ of a JSON file written by \code{\link[=write_provenance]{write_provenance()}}.}
 Invisibly \code{TRUE} on success. Invalid records raise an error.
 }
 \description{
-Checks the structure, counts and interval ordering of a version 1.1 or 1.2
+Checks the structure, counts and interval ordering of a version 1.1, 1.2 or 1.3
 record with the optional jsonvalidate package. The draft-07 schemas
 are installed under \code{system.file("schema", package = "foundryR")}.
 This checks internal consistency. Keep the original study data to verify

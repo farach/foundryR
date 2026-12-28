@@ -44,13 +44,19 @@ foundry_export_study <- function(study, path, include_private = FALSE) {
     design = study$design$record$method[1], sampling_seed = study$design$record$seed[1],
     estimate = if (!is.null(fit)) {
       info <- attr(fit, "foundry_ipd")
-      list(method = fit$method, collapse = fit$collapse, conf = fit$conf, threshold = fit$threshold,
+      list(method = fit$method[1], collapse = fit$collapse[1], conf = fit$conf[1], threshold = fit$threshold[1],
            survey = info$survey_version, ipd = info$ipd_version)
     },
     reliability = if (!is.null(rel)) c(rel[c("level", "seed", "boot", "conf", "threshold")],
-                                       list(grouped = !is.null(rel$group_by))),
-    planning = if (!is.null(p)) attr(p, "settings")[c("collapse", "threshold", "review_cost", "annotation_cost")],
-    comparison = study$comparison[c("boot", "seed", "conf", "threshold")],
+                                       list(grouped = !is.null(rel$group_by), weighted = isTRUE(rel$weighted))),
+    planning = if (inherits(p, "foundry_allocation")) {
+      attr(p, "settings")[c("allocation", "min_reviews", "collapse", "threshold", "effect")]
+    } else if (!is.null(p)) {
+      attr(p, "settings")[c("collapse", "threshold", "review_cost", "annotation_cost")]
+    },
+    comparison = if (!is.null(study$comparison)) {
+      c(study$comparison[c("boot", "seed", "conf", "threshold")], list(weighted = isTRUE(study$weighted)))
+    },
     sha256 = as.list(hashes)
   )
   jsonlite::write_json(manifest, file.path(path, "manifest.json"), pretty = TRUE,
@@ -71,7 +77,17 @@ study_tables <- function(x) {
   record <- x$design$record
   result <- list(design = data.frame(stratum = seq_len(nrow(record)), population = record$population,
                                      selected = record$selected, probability = record$selected / record$population))
-  if (!is.null(x$estimate)) {
+  if (inherits(x$estimate, "foundry_regression")) {
+    tab <- x$estimate$coefficients
+    cols <- c("estimate", "std.error", "conf.low", "conf.high", "human_only", "model_only")
+    result$coefficients <- data.frame(term = seq_len(nrow(tab)), numeric_table(tab, cols))
+  } else if (inherits(x$estimate, "foundry_domains")) {
+    cols <- c("units", "reviewed", "model_mean", "estimate", "std.error", "conf.low", "conf.high")
+    k <- seq_len(nrow(x$estimate))
+    result$groups <- data.frame(group = k, numeric_table(x$estimate, cols))
+    v <- attr(x$estimate, "covariance")
+    result$covariance <- data.frame(first = as.vector(row(v)), second = as.vector(col(v)), value = as.vector(v))
+  } else if (!is.null(x$estimate)) {
     result$estimate <- numeric_table(x$estimate, c("estimate", "std.error", "conf.low", "conf.high",
                                                    "model_mean", "human_mean", "model_se", "human_se",
                                                    "lambda", "n_used", "n_labeled", "n_unstable", "n_incomplete"))
@@ -81,6 +97,10 @@ study_tables <- function(x) {
   if (!is.null(x$reliability)) {
     s <- x$reliability$summary
     tab <- numeric_table(s, measures)
+    if (isTRUE(x$reliability$weighted)) {
+      stats <- c("raw_accuracy", "accuracy_se", "accuracy_low", "accuracy_high", "weighted_compared")
+      tab <- cbind(tab, numeric_table(s, stats))
+    }
     tab$field <- match(s$field, fields)
     if ("group" %in% names(s)) {
       tab$group <- match(s$group, unique(s$group))
@@ -96,6 +116,7 @@ study_tables <- function(x) {
   }
   if (!is.null(x$comparison)) {
     s <- x$comparison$summary
+    if (isTRUE(x$weighted)) measures <- c(measures, "accuracy_se", "accuracy_low", "accuracy_high")
     result$runs <- data.frame(run = match(s$run, runs), field = match(s$field, fields),
                               numeric_table(s, c("reps", "usd_per_1000", measures)))
     a <- x$comparison$pairs
@@ -104,7 +125,12 @@ study_tables <- function(x) {
                                numeric_table(a, c("paired", "agreement", "alpha", "alpha_lower", "alpha_upper",
                                                   "compared", "accuracy_diff", "lower", "upper")))
   }
-  if (!is.null(x$plan)) {
+  if (inherits(x$plan, "foundry_allocation")) {
+    cols <- c("population", "pilot_reviews", "residual_sd", "assumed_sd", "reviews", "probability",
+              "review_usd", "annotation_usd", "total_usd", "margin", "half_width", "conf", "budget_usd")
+    result$plan <- data.frame(stratum = seq_len(nrow(x$plan)), numeric_table(x$plan, cols))
+    result$sensitivity <- numeric_table(attr(x$plan, "sensitivity"), c("sd_multiplier", "half_width", "power"))
+  } else if (!is.null(x$plan)) {
     result$plan <- data.frame(scenario = x$plan$scenario,
                               numeric_table(x$plan, c("population", "pilot_reviews", "accuracy", "sd",
                                                       "reviews", "margin", "half_width", "conf", "effect",
@@ -125,20 +151,28 @@ study_methods <- function(x) {
       sprintf("After adjudication, %d review cells remained unresolved.", nrow(x$adjudication$unresolved))
     },
     if (!is.null(fit)) {
-      if (fit$method == "difference") {
+      if (inherits(fit, "foundry_regression")) {
+        sprintf("We fitted a corrected linear regression with %s using a simple random review.", fit$method)
+      } else if (fit$method[1] == "difference") {
         paste("We added the design-weighted mean review residual to the fixed population prediction mean.",
               "Standard errors include finite population corrections.")
       } else {
         sprintf("We fitted %s with ipd on a simple random review sample.", fit$method)
       }
     },
-    if (!is.null(fit) && !is.na(fit$diagnostic)) fit$diagnostic,
+    if (!is.null(fit)) unique(stats::na.omit(fit$diagnostic)),
     if (!is.null(rel)) {
       sprintf("We used %s alpha with %d unit bootstrap draws. Accuracy describes resolved reviews only.",
               rel$level, rel$boot)
     },
+    if (isTRUE(rel$weighted)) "Validation estimates use inverse selection weights.",
     if (!is.null(x$comparison)) "The paired comparisons use the same units across runs.",
-    if (!is.null(x$plan)) "Planned reviews assume simple random sampling and stable pilot variation.",
+    if (isTRUE(x$comparison$weighted)) "Paired accuracy differences use inverse selection weights.",
+    if (inherits(x$plan, "foundry_allocation")) {
+      "Planned reviews assume independent sampling within strata and stable residual variation."
+    } else if (!is.null(x$plan)) {
+      "Planned reviews assume simple random sampling and stable pilot variation."
+    },
     "", "Check small cells before sharing. Numeric indices replace names within each table.",
     "Keep private inputs secure. To replay offline, run the following from this directory",
     "", "    Rscript reproduce.R /path/to/trusted-study.rds")

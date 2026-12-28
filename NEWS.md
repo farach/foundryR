@@ -1,3 +1,11 @@
+# foundryR 1.6.0
+
+- `foundry_regress()` fits corrected linear regressions with ipd on recorded simple random reviews. Compare human-only, model-only and corrected coefficients. The private study retains covariates for replay. Provenance 1.3 includes a covariate fingerprint and confidence level.
+- For external ipd regressions, pass predictors to `foundry_to_ipd(data = ...)` before fitting. Verified provenance now rejects unregistered or changed predictors and unweighted regressions on known stratified designs. Existing 1.1 and 1.2 records remain readable, subject to the design check.
+- `foundry_estimate(method = "difference", group_by = ...)` estimates fixed population group means. `foundry_contrast()` uses the joint sampling covariance when comparing groups.
+- `foundry_reliability()` and `foundry_compare()` accept `weighted = TRUE` to adjust validation rates and paired differences for unequal review probabilities. Missing reviews suppress affected intervals.
+- `foundry_plan()` accepts stratum sizes from a population table, review prices, precision or budget targets, and residual variation scenarios. Pass a verified plan to `foundry_gold_design()` to draw the sample. See `vignette("group-analysis", package = "foundryR")`.
+
 # foundryR 1.5.0
 
 - `foundry_gold_design()` accepts named review counts by stratum. `foundry_review_weights()` recovers inclusion probabilities and weights from the private design. Recreate older stratified draws from the original frame and seed to record membership.

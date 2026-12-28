@@ -11,7 +11,9 @@ foundry_compare(
   boot = 1000L,
   conf = 0.95,
   seed = NULL,
-  threshold = 0.8
+  threshold = 0.8,
+  design = NULL,
+  weighted = FALSE
 )
 }
 \arguments{
@@ -31,6 +33,18 @@ two finite draws. Use many more for a stable percentile interval.}
 \item{seed}{Optional integer seed for resampling units.}
 
 \item{threshold}{Stability threshold as in \code{\link[=foundry_consensus]{foundry_consensus()}}.}
+
+\item{design}{Optional \code{\link[=foundry_gold_design]{foundry_gold_design()}} to cross-check against
+the design retained by \code{human} when weighting.}
+
+\item{weighted}{Use inverse selection probabilities from the recorded
+review. The default is descriptive. With weighting, accuracy, kappa
+and class rates describe reviewed cases with resolved predictions.
+Raw counts remain alongside estimated population totals. The optional
+survey package provides linearized ratio standard errors. Pointwise
+normal limits are omitted for missing reviews or insufficient variation
+outside a census. No adjustment is made for nonresponse. \code{npv} is
+negative predictive value. Alpha still describes all replicate ratings.}
 }
 \value{
 A \code{foundry_comparison} list. \code{summary} includes within-run alpha,
@@ -42,9 +56,11 @@ shared ratings. It is missing for incomplete usage or failed ratings.
 minus second accuracy on jointly resolved reviews. Percentile limits
 resample those reviews in pairs, conditional on these runs. No adjustment
 is made for multiple comparisons. See \code{interval_note} when limits
-are missing. Paired intervals require independent simple random reviews
-and variation in paired differences. Known stratified samples give
-unweighted descriptions only. Verify sampling for unmarked data.
+are missing. With \code{weighted = FALSE}, paired intervals require
+independent simple random reviews and variation in paired differences.
+With \code{weighted = TRUE}, paired accuracy uses a design-weighted mean
+difference and linearized normal interval on jointly resolved cases.
+Bootstrap settings still apply to alpha. Costs cover the full frame.
 }
 \description{
 Compares unique modes on the same IDs and text hashes. Each run may use

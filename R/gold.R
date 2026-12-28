@@ -10,7 +10,10 @@
 #'   When omitted, a single conventional ID (id, unit, key or a name ending
 #'   in _id) and text (text, task, comment or note) are detected. Specify both
 #'   explicitly for export and import when names are ambiguous.
-#' @param n Number of rows to sample without replacement.
+#' @param n Number of rows to sample without replacement. Omit when supplying a plan.
+#' @param plan Optional intact stratified [foundry_plan()] result. Supply
+#'   the same population IDs and stratum assignments. Use the original
+#'   row order and seed to reproduce a draw.
 #' @param strata Optional bare or quoted name of a non-missing stratum column.
 #' @param allocation Optional named counts for every stratum. Use an ID with custom
 #'   allocation. Counts must sum to `n` and fit the available population. Omit for proportional
@@ -23,15 +26,28 @@
 #' tasks <- data.frame(id = 1:6, group = rep(c("office", "field"), each = 3))
 #' review <- foundry_gold_design(tasks, 4, strata = group, seed = 42)
 #' review$record
-foundry_gold_design <- function(data, n, strata = NULL, seed = NULL, id = NULL, text = NULL,
-                                allocation = NULL) {
+foundry_gold_design <- function(data, n = NULL, strata = NULL, seed = NULL, id = NULL, text = NULL,
+                                allocation = NULL, plan = NULL) {
   id_expr <- rlang::enexpr(id)
   text_expr <- rlang::enexpr(text)
+  column <- rlang::enexpr(strata)
+  if (!is.null(plan)) {
+    if (!is.null(n) || !is.null(column) || !is.null(allocation)) {
+      cli::cli_abort("A plan supplies n, strata and allocation. Omit those arguments.")
+    }
+    settings <- verify_allocation(plan, data)
+    if (!is.null(id_expr) && !identical(rlang::as_name(id_expr), settings$id)) {
+      cli::cli_abort("Use the planned ID column.")
+    }
+    id_expr <- settings$id
+    column <- settings$strata
+    allocation <- stats::setNames(plan$reviews, plan$stratum)
+    n <- sum(plan$reviews)
+  }
   n <- measurement_integer(n, "n")
   if (!is.data.frame(data) || n > nrow(data) || ".gold" %in% names(data)) {
     cli::cli_abort("Supply at least {.arg n} rows without an existing {.field .gold} column.")
   }
-  column <- rlang::enexpr(strata)
   if (is.null(column)) {
     field <- NA_character_
     values <- rep("all", nrow(data))

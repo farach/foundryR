@@ -15,11 +15,14 @@
 #' @param positive For an enum, the category whose proportion is of interest.
 #'   Logical labels always target `TRUE`. Numeric labels retain their scale.
 #' @param threshold Stability threshold, as in [foundry_consensus()].
+#' @param data Optional table of predictors with the original ID exactly once
+#'   per unit. Register predictors here before fitting an external ipd
+#'   regression so [foundry_provenance()] can verify both partitions.
 #' @return A tibble with the original ID, numeric human outcome `Y` (missing
 #'   for unreviewed units), numeric prediction `f`, `set_label` (`"labeled"`
 #'   or `"unlabeled"`), agreement, stability and source metadata. Use
 #'   `label = "set_label"` and a formula such as `Y - f ~ x` in `ipd::ipd()`
-#'   after joining any covariates by ID. No ipd installation is needed here.
+#'   after registering covariates by ID. No ipd installation is needed here.
 #' @export
 #' @examples
 #' study <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
@@ -27,8 +30,22 @@
 #' table(dat$set_label, dat$.stable)
 foundry_to_ipd <- function(ann, human, outcome = NULL,
                            collapse = c("majority", "mean", "unanimous"),
-                           positive = NULL, threshold = 0.8) {
-  measurement_data(ann, human, outcome, match.arg(collapse), positive, threshold)
+                           positive = NULL, threshold = 0.8, data = NULL) {
+  out <- measurement_data(ann, human, outcome, match.arg(collapse), positive, threshold)
+  if (is.null(data)) return(out)
+  info <- attr(out, "foundry_ipd")
+  id <- info$id_col
+  data <- population_rows(data, id, out[[id]])
+  fields <- setdiff(names(data), id)
+  if (!length(fields) || any(fields %in% names(out))) {
+    cli::cli_abort("Supply covariates with distinct names separate from adapter columns.")
+  }
+  out[fields] <- data[fields]
+  info$covariates <- fields
+  info$partitions <- list(labeled = ipd_partition(out[!is.na(out$Y), ], id, fields),
+                          unlabeled = ipd_partition(out[is.na(out$Y), ], id, fields))
+  attr(out, "foundry_ipd") <- info
+  out
 }
 
 
@@ -122,7 +139,14 @@ measurement_data <- function(ann, human, outcome, collapse, positive, threshold,
 #' @param method `"ppi_plusplus"` for adaptive weighting or `"ppi"` for
 #'   a fixed weight of one, or `"difference"` for finite-population inference.
 #' @param conf Confidence level strictly between zero and one.
-#' @return A one-row tibble with model-only and human-only means, corrected
+#' @param group_by Optional bare or quoted grouping column for the
+#'   difference method. Supply one label per unit in `data` or `ann`.
+#' @param data Population table with the ID and group for every unit.
+#'   Each group uses its known size and the original sampling strata.
+#'   Use [foundry_contrast()] for differences and [foundry_study()] to
+#'   save grouped analyses. No interval is reported for unsupported groups.
+#' @return One row per group when grouped. Otherwise a one-row tibble
+#'   with model-only and human-only means, corrected
 #'   estimate, standard error, two-sided interval, prediction weight
 #'   (`lambda`), counts and settings. Supply it as `estimate` to
 #'   [foundry_provenance()]. Inspect `diagnostic` for small groups (below 30),
@@ -153,7 +177,10 @@ measurement_data <- function(ann, human, outcome, collapse, positive, threshold,
 foundry_estimate <- function(ann, human, outcome = NULL,
                              collapse = c("majority", "mean", "unanimous"),
                              positive = NULL, threshold = 0.8,
-                             method = c("ppi_plusplus", "ppi", "difference"), conf = 0.95) {
+                             method = c("ppi_plusplus", "ppi", "difference"), conf = 0.95,
+                             group_by = NULL, data = NULL) {
+  group <- rlang::enexpr(group_by)
+  if (is.null(group) && !is.null(data)) cli::cli_abort("Specify {.arg group_by} with {.arg data}.")
   method <- match.arg(method)
   collapse <- match.arg(collapse)
   measurement_number(conf, "conf", 0, 1)
@@ -172,6 +199,12 @@ foundry_estimate <- function(ann, human, outcome = NULL,
       "{missing} unit{?s} lack a resolved prediction. No units have been dropped.",
       "i" = "Inspect {.fn foundry_to_ipd}, retry failed ratings or use {.code collapse = 'mean'} for ties."
     ))
+  }
+  if (!is.null(group)) {
+    if (method != "difference") cli::cli_abort("Grouped estimates require {.code method = 'difference'}.")
+    key <- rlang::as_name(group)
+    frame <- group_frame(ann, measurement_groups(ann), key, data)
+    return(domain_estimate(dat, info, reviewed, conf, frame, key))
   }
   if (method == "difference") return(difference_estimate(dat, info, reviewed, conf))
   if (length(unique(dat$Y[reviewed])) == 1L) {
@@ -223,8 +256,19 @@ foundry_estimate <- function(ann, human, outcome = NULL,
 }
 
 
-ipd_partition <- function(data, id) {
-  fields <- c(id, "Y", "f", "set_label")
+population_rows <- function(data, id, ids) {
+  if (!is.data.frame(data) || !id %in% names(data) || anyDuplicated(names(data))) {
+    cli::cli_abort("Supply {.arg data} with a unique population ID column {.field {id}}.")
+  }
+  foundry_check_ids(data[[id]])
+  keys <- as.character(data[[id]])
+  if (!setequal(keys, as.character(ids))) cli::cli_abort("Covariates must match all population IDs.")
+  tibble::as_tibble(data)[match(as.character(ids), keys), , drop = FALSE]
+}
+
+
+ipd_partition <- function(data, id, predictors = NULL) {
+  fields <- c(id, "Y", "f", "set_label", predictors)
   if (!all(fields %in% names(data))) return(NULL)
   rows <- order(as.character(data[[id]]), method = "radix")
   digest::digest(lapply(fields, function(nm) unname(data[[nm]][rows])), algo = "sha256")

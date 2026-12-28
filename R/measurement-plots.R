@@ -1,6 +1,7 @@
 #' Plot agreement, cost and corrected estimates
 #'
-#' @param x A [foundry_reliability()], [foundry_compare()] or [foundry_estimate()] result.
+#' @param x A [foundry_reliability()], [foundry_compare()], [foundry_regress()]
+#'   or [foundry_estimate()] result, including grouped estimates.
 #' @param type Plot within-run alpha and available intervals, a confusion
 #'   matrix of human and predicted labels, or the distribution of modal
 #'   agreement among planned ratings.
@@ -47,6 +48,7 @@ plot.foundry_reliability <- function(x, type = c("alpha", "confusion", "agreemen
       data$field <- paste(data$group, data$field, sep = " / ")
     }
     if (!nrow(data)) cli::cli_abort("Compare resolved labels with human ratings first.")
+    if (isTRUE(x$weighted)) data$n <- round(data$weighted_n, 2)
     return(ggplot2::ggplot(data, ggplot2::aes(.data$predicted, .data$human)) +
              ggplot2::geom_tile(ggplot2::aes(fill = .data$n), colour = "white") +
              ggplot2::geom_text(ggplot2::aes(label = .data$n), colour = "#102B42", fontface = "bold") +
@@ -54,7 +56,8 @@ plot.foundry_reliability <- function(x, type = c("alpha", "confusion", "agreemen
              ggplot2::facet_wrap(~field, scales = "free") +
              ggplot2::labs(title = "Where reviewers and models agree", x = "Modal prediction",
                            y = "Human label",
-                           caption = "Counts among resolved reviews. Blank cells indicate zero.") +
+                           caption = if (isTRUE(x$weighted)) "Weighted totals among resolved reviews."
+                           else "Counts among resolved reviews. Blank cells indicate zero.") +
              theme)
   }
   if (type == "agreement") {
@@ -96,7 +99,8 @@ plot.foundry_comparison <- function(x, ...) {
     ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = 0.2)) +
     ggplot2::scale_y_continuous(limits = c(0, 1), expand = ggplot2::expansion(mult = c(0.02, 0.14))) +
     ggplot2::labs(title = "Cost and agreement with reviewers", x = "Estimated USD per 1,000 units",
-                  y = "Accuracy", caption = "Each run uses its resolved reviews and assumes fresh ratings.") +
+                  y = if (isTRUE(x$weighted)) "Design-weighted accuracy" else "Accuracy",
+                  caption = "Each run uses its resolved reviews and assumes fresh ratings.") +
     theme
 }
 

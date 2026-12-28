@@ -18,8 +18,8 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
     if (!inherits(rel, "foundry_reliability") || !identical(rel$run, annotation_signature(ann))) {
       cli::cli_abort("Reliability must describe these same annotation rows.")
     }
-    if (!is.null(rel$group_by)) {
-      cli::cli_abort("Use {.fn foundry_study} for grouped reliability results.")
+    if (!is.null(rel$group_by) || isTRUE(rel$weighted)) {
+      cli::cli_abort("Use {.fn foundry_study} for grouped or weighted reliability results.")
     }
     # Free-text and continuous class labels can identify individual responses.
     public <- vapply(book$schema$properties, function(s) {
@@ -50,7 +50,7 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
           (!is.null(inference$record$n_labeled) && design$n[1] != n_reviewed)) {
       cli::cli_abort("Supply a gold design record for this population.")
     }
-    if (!is.null(inference$record$estimate) && !identical(inference$record$method, "difference") &&
+    if (!is.null(inference$record$n_labeled) && !identical(inference$record$method, "difference") &&
           any(design$method != "simple random")) {
       cli::cli_abort("A stratified design cannot be attributed to an unweighted estimate.")
     }
@@ -87,8 +87,14 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
     input * m$rates[["input"]] + output * m$rates[["output"]]
   }
   structure(list(
-    provenance_version = if (identical(inference$record$method, "difference") ||
-                               identical(design$design, "custom stratified")) "1.2" else "1.1",
+    provenance_version = if (!is.null(inference$record$covariate_sha256)) {
+      "1.3"
+    } else if (identical(inference$record$method, "difference") ||
+                 identical(design$design, "custom stratified")) {
+      "1.2"
+    } else {
+      "1.1"
+    },
     created = foundry_utc_now(),
     codebook = list(name = book$name, version = book$version, sha256 = book$hash,
                     n_examples = length(book$examples),
@@ -185,7 +191,18 @@ review_signatures <- function(human, id, fields) {
 
 estimate_record <- function(estimate, ann, rel) {
   if (is.null(estimate)) return(NULL)
-  if (inherits(estimate, "foundry_estimate")) {
+  if (inherits(estimate, "foundry_regression")) {
+    if (!identical(study_hash(estimate), estimate$sha256)) cli::cli_abort("Regression inputs or results changed.")
+    info <- attr(estimate, "foundry_ipd")
+    record <- list(
+      method = estimate$method, model = "ols", outcome = info$outcome, positive = info$positive,
+      collapse = info$collapse, threshold = info$threshold, formula = estimate$formula,
+      n_labeled = estimate$n_labeled, n_unlabeled = estimate$n_unlabeled,
+      package_versions = list(ipd = info$ipd_version), conf = estimate$conf,
+      covariate_sha256 = info$covariate_sha256,
+      coefficients = estimate$coefficients[c("term", "estimate", "std.error", "conf.low", "conf.high")]
+    )
+  } else if (inherits(estimate, "foundry_estimate")) {
     info <- attr(estimate, "foundry_ipd")
     keys <- c("outcome", "positive", "collapse", "threshold", "method", "estimate",
               "std.error", "conf.low", "conf.high", "conf", "lambda", "model_mean",
@@ -207,13 +224,21 @@ estimate_record <- function(estimate, ann, rel) {
   } else if (isS4(estimate) && inherits(estimate, "ipd")) {
     fit <- estimate
     info <- attr(fit@data_l, "foundry_ipd")
+    if (!is.null(info$gold) && any(info$gold$method != "simple random")) {
+      cli::cli_abort("Cannot attribute an unweighted ipd regression to stratified reviews.")
+    }
+    fields <- info$covariates
     if (is.null(info$partitions) || !identical(info, attr(fit@data_u, "foundry_ipd")) ||
-          !identical(info$partitions$labeled, ipd_partition(fit@data_l, info$id_col)) ||
-          !identical(info$partitions$unlabeled, ipd_partition(fit@data_u, info$id_col))) {
+          !identical(info$partitions$labeled, ipd_partition(fit@data_l, info$id_col, fields)) ||
+          !identical(info$partitions$unlabeled, ipd_partition(fit@data_u, info$id_col, fields))) {
       cli::cli_abort(c(
-        "Cannot verify ipd fit against the original {.fn foundry_to_ipd} rows.",
+        "Cannot verify ipd fit against original rows and covariates from {.fn foundry_to_ipd}.",
         "i" = "For an external fit, supply a list of method and formula metadata instead."
       ))
+    }
+    if (!all(all.vars(fit@formula[[3]]) %in% fields) ||
+          !identical(all.vars(fit@formula[[2]]), c("Y", "f"))) {
+      cli::cli_abort("Register regression covariates with {.fn foundry_to_ipd} using {.arg data} before fitting.")
     }
     record <- list(
       method = fit@method, model = fit@model, outcome = info$outcome,

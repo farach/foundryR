@@ -14,7 +14,9 @@ foundry_reliability(
   seed = NULL,
   threshold = 0.8,
   group_by = NULL,
-  data = NULL
+  data = NULL,
+  design = NULL,
+  weighted = FALSE
 )
 }
 \arguments{
@@ -46,6 +48,18 @@ Grouped results include resolution, review and comparison coverage
 as fractions of all units in the group. Accuracy describes resolved
 reviews without design weights. Groups with fewer than 30 comparisons
 are flagged for inspection. Empty comparisons have a zero-count row.}
+
+\item{design}{Optional \code{\link[=foundry_gold_design]{foundry_gold_design()}} to cross-check against
+the design retained by \code{human} when weighting.}
+
+\item{weighted}{Use inverse selection probabilities from the recorded
+review. The default is descriptive. With weighting, accuracy, kappa
+and class rates describe reviewed cases with resolved predictions.
+Raw counts remain alongside estimated population totals. The optional
+survey package provides linearized ratio standard errors. Pointwise
+normal limits are omitted for missing reviews or insufficient variation
+outside a census. No adjustment is made for nonresponse. \code{npv} is
+negative predictive value. Alpha still describes all replicate ratings.}
 }
 \value{
 A \code{foundry_reliability} list with \code{summary}, \code{per_class} and

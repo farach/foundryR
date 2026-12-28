@@ -119,7 +119,7 @@ size. Missing predictions can change which cases enter each comparison.
 Here the first run trails by 8.3 percentage points. The interval spans zero,
 so these 60 reviews do not establish which deployment is more accurate.
 Use `cmp$pairs$interval_note` when there are too few pairs or no variation
-in paired differences. Stratified review samples give unweighted descriptions
+in paired differences. By default, stratified review samples give unweighted descriptions
 only, with no accuracy interval. The within-run alpha uses the full study.
 
 ```{r cost, eval=has_plots, fig.width=6, fig.height=3.5, fig.alt="The simulated deep deployment costs more and agrees more often with reviewers."}
@@ -178,6 +178,11 @@ basename(foundry_export_study(saved, tempfile("aggregate-")))
 
 See [Plan and replay a review study](study-design.html) for a private replay
 and an estimate that accounts for different sampling fractions.
+
+For unequal sampling probabilities, use `weighted = TRUE` with the recorded
+design. The [group analysis guide](group-analysis.html) computes a paired
+accuracy difference and its design-based interval using the same reviewed
+tasks for both runs.
 
 ## Limitations
 

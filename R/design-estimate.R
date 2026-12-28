@@ -1,3 +1,16 @@
+check_review_variance <- function(record, units) {
+  if (sum(record$population) != units || any(record$selected == 0)) {
+    cli::cli_abort("Every population stratum needs reviews. Check population sizes and allocation.")
+  }
+  if (any(record$selected < 2 & record$selected < record$population)) {
+    cli::cli_abort("Each non-census stratum needs at least two reviews.")
+  }
+  if (!requireNamespace("survey", quietly = TRUE)) {
+    cli::cli_abort("Install the optional {.pkg survey} package for finite-population estimates.")
+  }
+}
+
+
 membership_hash <- function(record, group) {
   digest::digest(list(record$method, record$stratum, record$population, record$selected,
                       record$probability, group), algo = "sha256", serializeVersion = 2L)
@@ -57,15 +70,7 @@ review_weights <- function(record, ids) {
 difference_estimate <- function(dat, info, reviewed, conf) {
   record <- info$gold
   frame <- review_weights(record, dat[[info$id_col]][reviewed])
-  if (sum(record$population) != nrow(dat) || any(record$selected == 0)) {
-    cli::cli_abort("Every population stratum needs reviews. Check population sizes and allocation.")
-  }
-  if (any(record$selected < 2 & record$selected < record$population)) {
-    cli::cli_abort("Each non-census stratum needs at least two reviews.")
-  }
-  if (!requireNamespace("survey", quietly = TRUE)) {
-    cli::cli_abort("Install the optional {.pkg survey} package for finite-population estimates.")
-  }
+  check_review_variance(record, nrow(dat))
   frame$truth <- dat$Y[reviewed]
   frame$residual <- frame$truth - dat$f[reviewed]
   census <- all(reviewed)

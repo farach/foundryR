@@ -49,6 +49,8 @@ navbar:
           href: articles/getting-started.html
         - text: "---"
         - text: "Measure text"
+        - text: Estimate differences between groups
+          href: articles/group-analysis.html
         - text: Plan and replay a review study
           href: articles/study-design.html
         - text: Correct model-based estimates
@@ -106,6 +108,8 @@ reference:
       - foundry_review_weights
       - foundry_study
       - foundry_export_study
+      - foundry_regress
+      - foundry_contrast
       - foundry_estimate
       - foundry_to_ipd
       - foundry_annotate
@@ -363,6 +367,7 @@ articles:
     contents:
       - measurement
       - review-and-compare
+      - group-analysis
       - study-design
       - corrected-inference
       - annotation-workflow

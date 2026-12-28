@@ -10,7 +10,8 @@ foundry_to_ipd(
   outcome = NULL,
   collapse = c("majority", "mean", "unanimous"),
   positive = NULL,
-  threshold = 0.8
+  threshold = 0.8,
+  data = NULL
 )
 }
 \arguments{
@@ -29,13 +30,17 @@ For an enum the mode is selected before conversion to an indicator.}
 Logical labels always target \code{TRUE}. Numeric labels retain their scale.}
 
 \item{threshold}{Stability threshold, as in \code{\link[=foundry_consensus]{foundry_consensus()}}.}
+
+\item{data}{Optional table of predictors with the original ID exactly once
+per unit. Register predictors here before fitting an external ipd
+regression so \code{\link[=foundry_provenance]{foundry_provenance()}} can verify both partitions.}
 }
 \value{
 A tibble with the original ID, numeric human outcome \code{Y} (missing
 for unreviewed units), numeric prediction \code{f}, \code{set_label} (\code{"labeled"}
 or \code{"unlabeled"}), agreement, stability and source metadata. Use
 \code{label = "set_label"} and a formula such as \code{Y - f ~ x} in \code{ipd::ipd()}
-after joining any covariates by ID. No ipd installation is needed here.
+after registering covariates by ID. No ipd installation is needed here.
 }
 \description{
 Converts the original replicate table into one observation per unit.

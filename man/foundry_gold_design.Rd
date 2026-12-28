@@ -6,18 +6,19 @@
 \usage{
 foundry_gold_design(
   data,
-  n,
+  n = NULL,
   strata = NULL,
   seed = NULL,
   id = NULL,
   text = NULL,
-  allocation = NULL
+  allocation = NULL,
+  plan = NULL
 )
 }
 \arguments{
 \item{data}{Input data frame containing the original IDs and texts.}
 
-\item{n}{Number of rows to sample without replacement.}
+\item{n}{Number of rows to sample without replacement. Omit when supplying a plan.}
 
 \item{strata}{Optional bare or quoted name of a non-missing stratum column.}
 
@@ -32,6 +33,10 @@ explicitly for export and import when names are ambiguous.}
 allocation. Counts must sum to \code{n} and fit the available population. Omit for proportional
 allocation. Zero places preclude full-population difference estimation.
 Use \code{\link[=foundry_review_weights]{foundry_review_weights()}} for the selected units.}
+
+\item{plan}{Optional intact stratified \code{\link[=foundry_plan]{foundry_plan()}} result. Supply
+the same population IDs and stratum assignments. Use the original
+row order and seed to reproduce a draw.}
 }
 \value{
 A list containing \code{sample} with a \code{.gold} flag and a \code{record} tibble.

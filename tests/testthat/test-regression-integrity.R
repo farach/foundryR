@@ -1,0 +1,38 @@
+test_that("unweighted external ipd regression cannot be attributed to stratified reviews", {
+  skip_if_not_installed("ipd", "0.4.1")
+  demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
+  tasks <- demo$tasks
+  tasks$office <- rep(1:0, c(90, 30))
+  d <- foundry_gold_design(tasks, 60, office, seed = 14)
+  h <- d$sample
+  h$help <- startsWith(h$text, "Summarize")
+  dat <- foundry_to_ipd(demo$a, h)
+  dat$office <- tasks$office[match(dat$id, tasks$id)]
+  fit <- ipd::ipd(Y - f ~ office, method = "ppi_plusplus", model = "ols", data = dat, label = "set_label")
+  expect_error(foundry_provenance(demo$a, estimate = fit), "stratified")
+})
+
+
+test_that("an edited external predictor is detected on either partition", {
+  skip_if_not_installed("ipd", "0.4.1")
+  s <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
+  dat <- foundry_to_ipd(s$ann, s$human, data = s$features)
+  fit <- ipd::ipd(Y - f ~ office, method = "ppi_plusplus", model = "ols", data = dat, label = "set_label")
+  prov <- foundry_provenance(s$ann, estimate = fit)
+  expect_equal(prov$estimate$method, "ppi_plusplus")
+  manual <- foundry_to_ipd(s$ann, s$human)
+  manual$office <- dat$office
+  raw <- ipd::ipd(Y - f ~ office, method = "ppi_plusplus", model = "ols", data = manual, label = "set_label")
+  expect_error(foundry_provenance(s$ann, estimate = raw), "Register")
+  if (requireNamespace("jsonvalidate", quietly = TRUE) && utils::packageVersion("jsonvalidate") >= "1.5.0") {
+    prov$gold$design <- "proportional stratified"
+    prov$gold$strata <- "office"
+    expect_error(foundry_validate_provenance(prov), "stratified")
+  }
+  changed <- fit
+  changed@data_u$office[1] <- 1 - changed@data_u$office[1]
+  expect_error(foundry_provenance(s$ann, estimate = changed), "covariate")
+  changed <- fit
+  changed@data_l$office[1] <- 1 - changed@data_l$office[1]
+  expect_error(foundry_provenance(s$ann, estimate = changed), "covariate")
+})

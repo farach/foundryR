@@ -1,0 +1,218 @@
+---
+title: "Estimate differences between groups"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Estimate differences between groups}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+An analyst wants to know whether human reviewers would consider AI more
+useful for office tasks than for other work. A second question concerns
+the accuracy of two deployments when some tasks cost more to review.
+These examples use synthetic data and run offline. Install ipd for
+regression and survey for design-based estimates.
+
+```{r setup, message=FALSE}
+library(foundryR)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+has_ipd <- requireNamespace("ipd", quietly = TRUE) && packageVersion("ipd") >= "0.4.1"
+has_survey <- requireNamespace("survey", quietly = TRUE)
+s <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
+frame <- s$features
+head(frame)
+```
+
+## Compare office and other work
+
+Here every task has five model ratings. We have 250 independently selected
+human reviews among 2,400 tasks. For a population association with a
+binary predictor, the office coefficient in the linear probability model
+estimates the office share minus the other share. Multiply by 100 for
+percentage points. The intercept corresponds to the other tasks.
+
+```{r fit, eval=has_ipd}
+fit <- foundry_regress(s$ann, s$human, frame, ai_applicable ~ office)
+summary(fit)
+confint(fit, parm = "office")
+```
+
+The model-only slope uses all predictions. The human-only slope uses
+the random reviews. PPI++ estimates how much weight to give the prediction
+adjustment. Use `method = "ppi"` to fix that weight at one. Both methods
+require a recorded simple random sample. Neither slope implies causality.
+
+For illustration, add a simulated task duration and allow its association
+to differ between office and other tasks. The regression uses the ID to
+match predictors even when the population table is in another order.
+
+```{r interaction, eval=has_ipd}
+set.seed(31)
+frame$hours <- runif(nrow(frame), 1, 5)
+frame$type <- factor(frame$office, levels = 0:1, labels = c("other", "office"))
+adjusted <- foundry_regress(s$ann, s$human, frame[nrow(frame):1, ],
+                             ai_applicable ~ type * log(hours))
+generics::tidy(adjusted)
+```
+
+Factor levels and transformations are encoded on the full frame before
+the data are split. For this interaction, the main office coefficient
+compares tasks at one hour. Define transformations in advance and check
+both partitions for enough observations in each category. Missing values,
+unresolved predictions and rank deficiencies stop the fit. The intervals
+are pointwise. They do not adjust for choosing predictors on this sample.
+
+## Check what happens with few positive reviews
+
+Small standard errors deserve scrutiny when most reviewers give the same
+answer. In an offline stress test we repeatedly sampled 45 of 120 synthetic
+tasks. For each trial, we simulated new human outcomes and estimated the
+office coefficient. The probability of a positive human response depended
+on the group, the model prediction or both. The table counts unavailable
+intervals separately. Coverage uses only trials with a usable interval.
+
+| Scenario | Trials | Unavailable | Coverage of nominal 95% intervals |
+|---|---:|---:|---:|
+| Error rates differ by group | 200 | 0 | 95.0% |
+| Predictions carry no information | 200 | 0 | 93.5% |
+| Rare positive outcomes | 200 | 27 | 92.5% |
+
+These results describe the simulated tasks and sampling rules. They
+illustrate why `fit$diagnostic` flags fewer than ten reviews in a class.
+A constant human outcome stops the regression. Check the number of positive
+and negative reviews before interpreting an interval, especially within
+small groups. The repository includes the reproducible simulation in
+`maintainer/simulation-1.6.R` and its numerical results in the adjacent CSV.
+
+## Preserve the regression
+
+Recreate the bundled design with its original ID order and seed. A private
+study can check that the regression still uses these rows and reviews.
+Validation recomputes the model matrix, prediction adjustment and results.
+
+```{r regression-replay, eval=has_ipd}
+random <- foundry_gold_design(frame, 250, id = task_id, seed = 42)
+reg_study <- foundry_study(attr(s$ann, "codebook"), s$ann, random, s$human,
+                           estimate = adjusted)
+stopifnot(foundry_validate_study(reg_study))
+basename(foundry_export_study(reg_study, tempfile("regression-")))
+```
+
+The regression retains individual predictors privately. The aggregate
+CSV uses term numbers in coefficient order. Review the risk of disclosure
+from small cells. Keep the private study in a trusted location. The
+[replay guide](study-design.html) shows how to verify exported tables.
+For external ipd fits, register predictors with
+`foundry_to_ipd(data = ...)` before fitting, as in the
+[corrected inference guide](corrected-inference.html).
+
+## Estimate a difference for a fixed list
+
+If the 2,400 tasks are the entire target, condition on their recorded
+predictions. For each group, add its estimated total review error divided
+by its known size to its prediction mean. Each reviewed error contributes
+its inverse sampling weight. A group can cross sampling strata.
+
+```{r domains, eval=has_survey}
+means <- foundry_estimate(s$ann, s$human, method = "difference",
+                          group_by = office, data = frame)
+means[c("group", "units", "reviewed", "model_mean", "estimate", "std.error")]
+gap <- foundry_contrast(means, "1", "0")
+gap
+v <- attr(means, "covariance")
+stopifnot(isTRUE(all.equal(gap$std.error^2, v["1", "1"] + v["0", "0"] - 2 * v["1", "0"])))
+```
+
+Keeping every sampled unit in the variance calculation preserves the
+original sampling fractions. A task contributes zero to groups it falls
+outside. The contrast subtracts twice the covariance from the sum of the
+two variances. A group with no reviews has no estimate. Inspect
+`means$diagnostic` for small groups or missing intervals. Normal intervals
+can be unreliable with sparse errors. Estimates remain on their original
+scale even if outside the unit interval.
+
+In a separate simulation with 500 stratified draws, the group contrast
+had a sampling standard deviation of 0.0823 across draws with usable
+intervals. Its root mean squared estimated standard error was 0.0828.
+One interval was unavailable. Coverage was 93.0% among the remaining
+499 draws. This example illustrates the limits of a normal approximation.
+
+## Allocate a new review budget
+
+Suppose the next list has 10,000 tasks. Reviewing an office task costs
+three dollars and another task two. Scoring every task costs 100 dollars
+in total. Use a pilot representative within each group. These projections
+assume stable residual variation and complete reviews.
+
+```{r budget}
+jobs <- data.frame(task_id = 10001:20000, office = rep(0:1, c(7000, 3000)))
+allocate <- function(rule) {
+  foundry_plan(s$ann, s$human, population = jobs, pilot_data = frame,
+               strata = office, allocation = rule, min_reviews = 30,
+               review_cost = c("0" = 2, "1" = 3), annotation_cost = .01,
+               budget_usd = 2000, effect = .04)
+}
+plans <- lapply(c("equal", "proportional", "optimal", "cost"), allocate)
+do.call(rbind, lapply(plans, function(p) {
+  data.frame(rule = p$allocation[1], other = p$reviews[1], office = p$reviews[2],
+             total_usd = p$total_usd[1], half_width = p$half_width[1])
+}))
+chosen <- plans[[4]]
+attr(chosen, "sensitivity")
+design <- foundry_gold_design(jobs, plan = chosen, seed = 73)
+stopifnot(sum(design$record$selected) == sum(chosen$reviews),
+          chosen$total_usd[1] <= 2000)
+```
+
+Equal allocation gives similar counts. Proportional allocation follows
+population shares. Neyman allocation (`"optimal"`) targets counts
+proportional to stratum size times residual standard deviation. Cost
+adjustment divides these targets by the square root of the review price.
+Rounding, minimum counts and census caps can change the proportions. The
+integer allocation is approximate. Unspent funds can remain.
+
+For a precision target, replace `budget_usd` with `margin`. The projected
+half-width is for the overall corrected mean. A target for a group contrast
+would need a separate power calculation. The sensitivity table varies
+each residual standard deviation by the same multiplier while holding
+review counts fixed. If a pilot has no variation in a stratum, collect
+more reviews or supply defensible named `residual_sd` assumptions for all
+strata. Keep pilot and evaluation decisions separate.
+
+## Compare deployments when selection probabilities differ
+
+For this separate 120-task example, we deliberately oversample the smaller
+sector. Simulate blinded answers using the known task prefix. Real reviewers
+would use the [review protocol](review-and-compare.html).
+
+```{r validation, eval=has_survey}
+demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
+tasks <- demo$tasks
+tasks$sector <- rep(c("office", "field"), c(90, 30))
+draw <- foundry_gold_design(tasks, 60, sector, seed = 14,
+                            allocation = c(office = 40, field = 20))
+h <- draw$sample
+h$help <- startsWith(h$text, "Summarize")
+rel <- foundry_reliability(demo$a, h, design = draw, weighted = TRUE, boot = 0)
+rel$summary[c("raw_accuracy", "accuracy", "accuracy_low", "accuracy_high")]
+rel$confusion
+rel$per_class[c("label", "weighted_support", "precision", "sensitivity", "specificity", "npv")]
+cmp <- foundry_compare(quick = demo$a, deep = demo$b, human = h,
+                       design = draw, weighted = TRUE, boot = 0)
+cmp$summary[c("run", "usd_per_1000", "accuracy", "accuracy_se")]
+cmp$pairs[c("compared", "accuracy_diff", "std.error", "lower", "upper")]
+```
+
+On the first run, 46 of 60 reviewed predictions were correct. Giving
+each office review weight 2.25 and each field review weight 1.5 yields
+an estimated 78.125% accuracy. The confusion table keeps observed
+counts and estimated population totals. The paired difference compares
+quick minus deep on the same resolved cases. Its design interval uses
+the sampling variance of paired outcomes. Setting `boot = 0` disables
+alpha resampling and leaves the design interval available.
+
+These weighted ratios describe resolved cases. Inspect `compared`,
+`missing_reviews`, `excluded` and `unresolved`. Missing reviews can bias
+results and suppress affected intervals. Design weights alone cannot
+repair nonresponse or clustered sampling. Hold out independent reviews
+if these comparisons inform deployment selection.

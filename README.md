@@ -146,6 +146,50 @@ accuracy and confusion counts with optional ggplot2. With one rating per
 task, stability is unknown. Keep an independent review sample if you use
 these results to tune a prompt.
 
+## Compare groups after correcting model errors
+
+Do office tasks and other tasks differ in how often a reviewer would say
+AI can help? These 2,400 simulated tasks have five ratings each. A
+simple random sample of 250 also has human judgments. With optional ipd,
+the office coefficient estimates the difference in probability. The
+model-only and human-only columns show what each source suggests on its
+own.
+
+``` r
+jobs <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
+```
+
+``` r
+reg <- foundry_regress(jobs$ann, jobs$human, jobs$features,
+                        ai_applicable ~ office)
+generics::tidy(reg)
+#> # A tibble: 2 × 7
+#>   term        estimate std.error conf.low conf.high human_only model_only
+#>   <chr>          <dbl>     <dbl>    <dbl>     <dbl>      <dbl>      <dbl>
+#> 1 (Intercept)    0.255    0.0340    0.188     0.322      0.252      0.471
+#> 2 office         0.255    0.0504    0.156     0.354      0.228      0.153
+```
+
+For these exact 2,400 tasks, use the optional survey package to estimate
+group means and their difference. This interval accounts for covariance
+between the estimates. Both analyses describe associations.
+
+``` r
+means <- foundry_estimate(jobs$ann, jobs$human, method = "difference",
+                          group_by = office, data = jobs$features)
+means[c("group", "units", "reviewed", "model_mean", "estimate", "std.error")]
+#> # A tibble: 2 × 6
+#>   group units reviewed model_mean estimate std.error
+#>   <chr> <int>    <dbl>      <dbl>    <dbl>     <dbl>
+#> 1 0      1200      127      0.471    0.255    0.0402
+#> 2 1      1200      123      0.624    0.544    0.0369
+foundry_contrast(means, first = "1", second = "0")
+#> # A tibble: 1 × 7
+#>   first second estimate std.error conf.low conf.high  conf
+#>   <chr> <chr>     <dbl>     <dbl>    <dbl>     <dbl> <dbl>
+#> 1 1     0         0.289    0.0557    0.180     0.398  0.95
+```
+
 ## Plan a review and estimate a fixed population mean
 
 How many reviews would a new study need for a margin of three percentage
@@ -193,6 +237,13 @@ check$summary[c("group", "units", "compared", "comparison_coverage", "alpha", "a
 ```
 
 ``` r
+validation <- foundry_reliability(demo$a, labels, design = draw,
+                                  weighted = TRUE, boot = 0)
+validation$summary[c("raw_accuracy", "accuracy", "accuracy_low", "accuracy_high")]
+#> # A tibble: 1 × 4
+#>   raw_accuracy accuracy accuracy_low accuracy_high
+#>          <dbl>    <dbl>        <dbl>         <dbl>
+#> 1        0.767    0.781        0.708         0.855
 fixed <- foundry_estimate(demo$a, labels, method = "difference")
 fixed[c("human_mean", "estimate", "std.error", "conf.low", "conf.high")]
 #> # A tibble: 1 × 5
@@ -206,6 +257,11 @@ basename(foundry_export_study(record, tempfile("results-")))
 #> [1] "design.csv"      "estimate.csv"    "manifest.json"   "methods.md"
 #> [5] "reliability.csv" "reproduce.R"
 ```
+
+The raw accuracy describes the 60 reviews. The weighted estimate
+accounts for how often each sector was sampled. To plan a fresh
+stratified review with unequal costs and compare two deployments on the
+same review IDs, see `vignette("group-analysis", package = "foundryR")`.
 
 Keep the study object private. The default export contains aggregate
 tables and a replay script. Check small cells before sharing. Run

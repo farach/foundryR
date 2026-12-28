@@ -17,9 +17,11 @@
 #'   minus second accuracy on jointly resolved reviews. Percentile limits
 #'   resample those reviews in pairs, conditional on these runs. No adjustment
 #'   is made for multiple comparisons. See `interval_note` when limits
-#'   are missing. Paired intervals require independent simple random reviews
-#'   and variation in paired differences. Known stratified samples give
-#'   unweighted descriptions only. Verify sampling for unmarked data.
+#'   are missing. With `weighted = FALSE`, paired intervals require
+#'   independent simple random reviews and variation in paired differences.
+#'   With `weighted = TRUE`, paired accuracy uses a design-weighted mean
+#'   difference and linearized normal interval on jointly resolved cases.
+#'   Bootstrap settings still apply to alpha. Costs cover the full frame.
 #' @export
 #' @examples
 #' demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
@@ -27,7 +29,7 @@
 #'                        boot = 100, seed = 14)
 #' cmp$pairs
 foundry_compare <- function(..., human = NULL, by = NULL, boot = 1000L,
-                            conf = 0.95, seed = NULL, threshold = 0.8) {
+                            conf = 0.95, seed = NULL, threshold = 0.8, design = NULL, weighted = FALSE) {
   runs <- list(...)
   labels <- names(runs)
   if (length(runs) < 2L || is.null(labels)) cli::cli_abort("Supply at least two named runs.")
@@ -51,9 +53,10 @@ foundry_compare <- function(..., human = NULL, by = NULL, boot = 1000L,
     attr(human, "codebook_hash") <- NULL
     foundry_gold_join(runs[[1]], human)
   }
-  design <- attr(human, "gold_design")
-  stratified <- !is.null(design) && any(design$method != "simple random")
-  if (stratified) {
+  sampling <- validation_sample(runs[[1]], human, design, weighted)
+  record <- attr(human, "gold_design")
+  stratified <- !is.null(record) && any(record$method != "simple random")
+  if (stratified && !weighted) {
     cli::cli_warn("Stratified reviews give unweighted descriptions only. Accuracy intervals are omitted.")
   }
   ratings <- summaries <- list()
@@ -78,7 +81,7 @@ foundry_compare <- function(..., human = NULL, by = NULL, boot = 1000L,
       }
     }
     rel <- foundry_reliability(ann, human, by = by, boot = boot, conf = conf,
-                               seed = seed, threshold = threshold)
+                               seed = seed, threshold = threshold, weighted = weighted)
     votes <- foundry_consensus(ann, threshold = threshold)
     ratings[[i]] <- votes[index, fields, drop = FALSE]
     cost <- NA_real_
@@ -105,12 +108,32 @@ foundry_compare <- function(..., human = NULL, by = NULL, boot = 1000L,
     dplyr::bind_rows(lapply(pairs, function(pair) {
       a <- ratings[[pair[1]]][[field]]
       b <- ratings[[pair[2]]][[field]]
-      matched_metrics(a, b, truth, field, labels[pair], boot, conf, seed, stratified)
+      result <- matched_metrics(a, b, truth, field, labels[pair], boot, conf, seed, stratified || weighted)
+      if (weighted) {
+        idx <- match(as.character(human[[id]]), keys)
+        diff <- ((a == truth) - (b == truth))[idx]
+        missing <- anyNA(truth[idx])
+        stats <- review_ratio(sampling, diff, !is.na(diff), conf, missing)
+        result$raw_accuracy_diff <- result$accuracy_diff
+        result$accuracy_diff <- stats[[1]]
+        result$std.error <- stats[[2]]
+        result$lower <- stats[[3]]
+        result$upper <- stats[[4]]
+        result$interval_note <- if (missing) {
+          "Missing human reviews."
+        } else if (is.na(stats[2])) {
+          "Insufficient paired variation."
+        } else {
+          "Design-weighted interval."
+        }
+      }
+      result
     }))
   })
-  structure(list(summary = dplyr::bind_rows(summaries), pairs = dplyr::bind_rows(comparisons),
-                 boot = boot, conf = conf, seed = seed, threshold = threshold),
-            class = "foundry_comparison")
+  output <- list(summary = dplyr::bind_rows(summaries), pairs = dplyr::bind_rows(comparisons),
+                 boot = boot, conf = conf, seed = seed, threshold = threshold)
+  if (weighted) output$weighted <- TRUE
+  structure(output, class = "foundry_comparison")
 }
 
 

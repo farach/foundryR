@@ -2,13 +2,13 @@
 % Please edit documentation in R/plan.R
 \name{foundry_plan}
 \alias{foundry_plan}
-\title{Plan an independent simple random review from a pilot}
+\title{Plan an independent random review from a pilot}
 \usage{
 foundry_plan(
   pilot,
   human,
   population,
-  margin,
+  margin = NULL,
   conf = 0.95,
   outcome = NULL,
   collapse = c("majority", "mean", "unanimous"),
@@ -17,7 +17,14 @@ foundry_plan(
   accuracy = NULL,
   effect = NULL,
   review_cost = NULL,
-  annotation_cost = NULL
+  annotation_cost = NULL,
+  strata = NULL,
+  pilot_data = NULL,
+  allocation = c("proportional", "equal", "optimal", "neyman", "cost"),
+  min_reviews = 2L,
+  budget_usd = NULL,
+  residual_sd = NULL,
+  sensitivity = c(0.8, 1, 1.2)
 )
 }
 \arguments{
@@ -26,9 +33,11 @@ foundry_plan(
 \item{human}{A data frame with one row per reviewed ID and a complete
 human label for the chosen field. Omit unreviewed IDs.}
 
-\item{population}{Number of distinct units in the future population.}
+\item{population}{Number of distinct future units for a simple random
+plan, or a population table with the same ID column and a stratum.}
 
-\item{margin}{Positive target half-width in outcome units.}
+\item{margin}{Positive target half-width in outcome units. For stratified
+planning supply either a margin or a total budget.}
 
 \item{conf}{Confidence level between zero and one.}
 
@@ -50,9 +59,40 @@ hard binary predictions. These scenarios vary the error rate.}
 
 \item{review_cost, annotation_cost}{Optional USD per reviewed unit and
 per annotated unit (including all replicates). Omitted costs are unknown.}
+
+\item{strata}{Bare or quoted column in the population and pilot frames.}
+
+\item{pilot_data}{Optional separate frame of pilot IDs and strata. Defaults
+to the population table when the IDs coincide.}
+
+\item{allocation}{Stratified review rule. Equal or proportional counts,
+Neyman (\code{"optimal"} or \code{"neyman"}) proportional to stratum size times
+pilot residual SD, or \code{"cost"} dividing that product by the square root
+of per-review cost. Bounds and whole-unit rounding apply. This is a
+continuous allocation with integer refinement, without a guarantee of
+global integer optimality for unequal prices.}
+
+\item{min_reviews}{Minimum per stratum, capped at a census. At least two.}
+
+\item{budget_usd}{Total stratified budget including all annotations.
+Supply both costs explicitly. Stratified review costs can be a named
+vector of positive prices covering every stratum.}
+
+\item{residual_sd}{Optional named positive residual SD per stratum,
+for sensitivity assumptions or sparse pilots. Otherwise estimate each
+SD from random pilot reviews within the same strata.}
+
+\item{sensitivity}{Positive multipliers of residual SD for scenarios
+at the selected allocation. See \code{attr(plan, "sensitivity")}.}
 }
 \value{
-A tibble of human-only, difference and optional sensitivity
+With a population table, one row per stratum with counts and
+costs. The overall half-width and total cost repeat on each row.
+Supply the intact plan to \code{\link[=foundry_gold_design]{foundry_gold_design()}}. Retain it privately
+because it contains ID mappings. The margin concerns the overall
+fixed-population difference estimate. Within each stratum sampling
+is independent and without replacement. With a numeric population,
+a tibble of human-only, difference and optional sensitivity
 scenarios with review counts, precision, costs, diagnostics and power.
 Human-only costs exclude annotation. No requests are sent.
 }

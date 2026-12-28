@@ -1,5 +1,4 @@
-subgroup_tables <- function(ann, human, joined, g, fields, level, boot, conf, seed,
-                            threshold, group, data) {
+group_frame <- function(ann, g, group, data) {
   id <- g$meta$id_col
   ids <- ann[[id]][g$first]
   if (identical(group, id)) cli::cli_abort("Choose a group distinct from the ID.")
@@ -25,6 +24,16 @@ subgroup_tables <- function(ann, human, joined, g, fields, level, boot, conf, se
   }
   frame <- data.frame(ids, values, stringsAsFactors = FALSE)
   names(frame) <- c(id, group)
+  frame
+}
+
+
+subgroup_tables <- function(ann, human, joined, g, fields, level, boot, conf, seed,
+                            threshold, group, data) {
+  frame <- group_frame(ann, g, group, data)
+  id <- g$meta$id_col
+  ids <- frame[[id]]
+  values <- frame[[group]]
   groups <- unique(values)
   parts <- lapply(groups, function(label) {
     keep <- values == label

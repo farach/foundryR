@@ -1,6 +1,6 @@
 #' Validate an annotation record against its versioned JSON schema
 #'
-#' Checks the structure, counts and interval ordering of a version 1.1 or 1.2
+#' Checks the structure, counts and interval ordering of a version 1.1, 1.2 or 1.3
 #' record with the optional jsonvalidate package. The draft-07 schemas
 #' are installed under `system.file("schema", package = "foundryR")`.
 #' This checks internal consistency. Keep the original study data to verify
@@ -34,8 +34,8 @@ foundry_validate_provenance <- function(prov) {
     json <- paste(readLines(prov, encoding = "UTF-8", warn = FALSE), collapse = "\n")
   }
   x <- jsonlite::parse_json(json, simplifyVector = FALSE)
-  if (!is.list(x) || !any(vapply(c("1.1", "1.2"), identical, logical(1), x$provenance_version))) {
-    cli::cli_abort("Expected an annotation record with provenance version 1.1 or 1.2.")
+  if (!is.list(x) || !any(vapply(c("1.1", "1.2", "1.3"), identical, logical(1), x$provenance_version))) {
+    cli::cli_abort("Expected an annotation record with provenance version 1.1, 1.2 or 1.3.")
   }
   file <- paste0("provenance-", x$provenance_version, ".json")
   schema <- system.file("schema", file, package = "foundryR", mustWork = TRUE)
@@ -82,6 +82,9 @@ foundry_validate_provenance <- function(prov) {
     }
   }
   e <- x$estimate
+  if (!is.null(e$coefficients) && !is.null(g) && grepl("stratified", g$design)) {
+    cli::cli_abort("Unweighted regression records cannot use stratified reviews.")
+  }
   for (term in e$coefficients) {
     if (term$std.error < 0 || term$conf.low > term$conf.high) {
       cli::cli_abort("Inconsistent coefficient interval or standard error.")

@@ -56,6 +56,29 @@ Treat the pilot as a guide. Hold out fresh reviews for the final estimate.
 Check rare outcomes and shifts in the population. If the pilot contains
 no errors, the empirical difference row leaves the sample size unknown.
 
+## Plan a stratified draw
+
+When the population list and per-review prices are known, set a total
+budget. Here the earlier random pilot supplies the variation within each
+group. The new study has a different set of IDs. The projected margin
+applies to the overall fixed-population mean.
+
+```{r stratified-plan}
+future <- data.frame(task_id = 10001:20000, office = rep(0:1, c(7000, 3000)))
+allocation <- foundry_plan(pilot$ann, pilot$human, population = future,
+                           pilot_data = pilot$features, strata = office,
+                           allocation = "cost", budget_usd = 2000,
+                           review_cost = c("0" = 2, "1" = 3),
+                           annotation_cost = .01, min_reviews = 30)
+allocation[c("stratum", "population", "reviews", "total_usd", "half_width")]
+attr(allocation, "sensitivity")
+next_draw <- foundry_gold_design(future, plan = allocation, seed = 75)
+stopifnot(identical(next_draw$record$selected, allocation$reviews))
+```
+
+See [Estimate differences between groups](group-analysis.html) for
+allocation alternatives, cost assumptions and weighted validation.
+
 ## Give a small sector enough reviews
 
 Now take a separate fixed list of 120 tasks. We care about the share for

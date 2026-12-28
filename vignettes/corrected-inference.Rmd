@@ -168,21 +168,31 @@ foundry_estimate(score_ratings, scored_reviews, outcome = "score", collapse = "m
 
 ## Estimate a group difference
 
-For a regression, attach covariates to the adapter output by ID. Here
+Use a recorded simple random review for corrected regression. Here
 `office` is a simulated binary indicator. The slope compares the two groups
 on the probability scale. This descriptive contrast has no causal interpretation.
 
 ```{r regression, eval = has_ipd}
 features <- study$features
-stopifnot(!anyDuplicated(features$task_id))
-dat$office <- features$office[match(dat$task_id, features$task_id)]
-stopifnot(!anyNA(dat$office))
+adjusted <- foundry_regress(ann, human, features, ai_applicable ~ office)
+generics::tidy(adjusted)
+confint(adjusted, parm = "office", level = .90)
+```
 
+When working directly with ipd, register covariates before the fit. The
+adapter matches population IDs and fingerprints both partitions. This
+example checks the corrected slope against the native interface.
+
+```{r external-regression, eval = has_ipd}
+dat <- foundry_to_ipd(ann, human, data = features)
 regression <- ipd::ipd(
   Y - f ~ office, method = "ppi_plusplus", model = "ols",
   data = dat, label = "set_label"
 )
-generics::tidy(regression)
+direct <- generics::tidy(regression)
+stopifnot(identical(as.character(direct$term), names(coef(adjusted))),
+          isTRUE(all.equal(unname(direct$estimate), unname(coef(adjusted)))))
+external <- foundry_provenance(ann, estimate = regression)
 ```
 
 In the ipd formula, `Y - f` identifies the human outcome and its prediction.
@@ -224,14 +234,14 @@ paths <- write_provenance(prov, tempfile("inference-"))
 tools::file_ext(paths)
 ```
 
-For the regression, pass `estimate = regression`. Keep the input tables, codebook
-and sampling record privately. Save the joined covariates, transformations
-and regression confidence level with the script. The ipd fit does not retain
-the level as a separate setting. Linkage checks verify IDs, outcomes,
-predictions and review membership. They cannot verify external covariates.
-The JSON file stores aggregate results, the method, selected outcome and
-collapse rule. Check variable names, factor levels and deployment names
-before sharing it.
+For replay, pass `estimate = adjusted` to `foundry_study()` with the
+original review design. The native fit keeps its predictors, formula and
+confidence level privately. External fits require covariates registered
+via `foundry_to_ipd(data = ...)` for verified provenance. Save the external
+script and its confidence setting separately. Inspect term names, formulas
+and deployment names in provenance JSON before sharing. See
+[Estimate differences between groups](group-analysis.html) for an
+aggregate export that replaces coefficient names with numeric indices.
 
 ## When the correction is appropriate
 

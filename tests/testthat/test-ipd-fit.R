@@ -100,8 +100,7 @@ test_that("adapter produces the documented stacked data for real ipd regression"
   skip_on_cran()
   skip_if_not_installed("ipd", "0.4.1")
   study <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
-  dat <- foundry_to_ipd(study$ann, study$human)
-  dat$office <- study$features$office[match(dat$task_id, study$features$task_id)]
+  dat <- foundry_to_ipd(study$ann, study$human, data = study$features)
   fit <- ipd::ipd(Y - f ~ office, method = "ppi_plusplus", model = "ols",
                   data = dat, label = "set_label")
   expect_true(all(is.finite(fit@coefficients)))

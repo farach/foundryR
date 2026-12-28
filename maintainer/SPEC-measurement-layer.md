@@ -1,5 +1,70 @@
 # foundryR Measurement Layer: Implementation Specification
 
+## 1.6.0 amendment — regression, contrasts and stratified studies
+
+Start from 1.5.0 at `652aece` on `feature/measurement-1.6.0`. Preserve the
+1.5.0 and main branches. These four additions supersede conflicting draft
+constraints on exports, methods and milestones. Keep the existing defaults
+for ungrouped estimates, descriptive validation and simple random plans.
+Do not publish a release, submit to CRAN or deploy the documentation site.
+
+### A. Regression integrity and analysis (§§5.3, 6.5–6.6)
+
+- First reproduce both provenance failures with real ipd fits. Reject an
+  unweighted regression on a known stratified design, including when
+  validating a saved record. Bind external regression covariates by ID in
+  `foundry_to_ipd(data = ...)` before fitting. Reject edited covariates,
+  unregistered predictors, or changed partitions during attribution.
+- Add `foundry_regress()` for corrected linear and linear probability
+  regressions with a simple random review. Use optional ipd for PPI and
+  PPI++. Align one population row per ID. Encode specified transformations,
+  interactions and factor levels on the whole frame before partitioning.
+  Reject missing, nonfinite and rank-deficient designs. Preserve formula,
+  settings and covariate fingerprints. Provide print, summary, tidy,
+  coefficient, confidence interval and plot methods, including model-only
+  and human-only coefficients for comparison. Interpret slopes as associations.
+- Replay regression, group, weighted and planning analyses from trusted
+  private inputs. Aggregate study exports must omit raw identifiers,
+  covariates, group and term names, prices by named stratum and formulas.
+  Retain compatibility with prior saved records where inputs are verifiable.
+
+### B. Group estimates and contrasts (§§6.3–6.6)
+
+- Extend `foundry_estimate(method = "difference", group_by = ..., data = ...)`
+  for fixed population groups. Keep original sample strata, known group
+  sizes, model predictions and design covariance of residual totals.
+  `foundry_contrast()` estimates first minus second with a joint standard
+  error. Plot group means and intervals. Surface sparse or unrepresented
+  domains. Only census domains warrant zero sampling uncertainty.
+
+### C. Validation and comparison (§6.3)
+
+- Offer explicit `weighted = TRUE` and `design` in `foundry_reliability()`
+  and `foundry_compare()`. Match original review IDs and weights. Estimate
+  design-based accuracy, weighted confusion totals, precision, recall,
+  sensitivity, specificity, negative predictive value and paired accuracy
+  differences with finite population corrections. Keep counts, costs
+  and repeatability separate. Report missing and unresolved cases, omit
+  unsupported intervals and document the resolved population target.
+
+### D. Allocation (§6.4)
+
+- Extend `foundry_plan()` for a population table and named strata.
+  Compare equal, proportional, Neyman and cost-adjusted allocations with
+  minimums and caps. Support precision targets or a total USD budget
+  including annotation costs. Expose sensitivity to residual variation,
+  sparse pilot warnings and feasibility. `foundry_gold_design(plan = ...)`
+  must verify the planned frame and use the selected integer allocation.
+- Check all four workflows against independent calculations, simulations,
+  reordered and altered inputs, sparsity, census and missing dependencies.
+  Update README, runnable guides, reference and NEWS. Run full tests,
+  isolated examples, source checks and GitHub CI on the feature branch.
+  Clustered designs, nonlinear fits, nonresponse adjustment and adaptive
+  review remain separate projects.
+- Reproduce the fixed-frame comparisons and regression stress tests with
+  `Rscript maintainer/simulation-1.6.R`. Summarize failures separately from
+  conditional interval coverage and inspect sparse outcomes.
+
 ## 1.5.0 amendment — from review design to a reproducible estimate
 
 The four workstreams below extend the frozen 1.4.0 implementation at

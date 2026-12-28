@@ -12,7 +12,9 @@ foundry_estimate(
   positive = NULL,
   threshold = 0.8,
   method = c("ppi_plusplus", "ppi", "difference"),
-  conf = 0.95
+  conf = 0.95,
+  group_by = NULL,
+  data = NULL
 )
 }
 \arguments{
@@ -36,9 +38,18 @@ Logical labels always target \code{TRUE}. Numeric labels retain their scale.}
 a fixed weight of one, or \code{"difference"} for finite-population inference.}
 
 \item{conf}{Confidence level strictly between zero and one.}
+
+\item{group_by}{Optional bare or quoted grouping column for the
+difference method. Supply one label per unit in \code{data} or \code{ann}.}
+
+\item{data}{Population table with the ID and group for every unit.
+Each group uses its known size and the original sampling strata.
+Use \code{\link[=foundry_contrast]{foundry_contrast()}} for differences and \code{\link[=foundry_study]{foundry_study()}} to
+save grouped analyses. No interval is reported for unsupported groups.}
 }
 \value{
-A one-row tibble with model-only and human-only means, corrected
+One row per group when grouped. Otherwise a one-row tibble
+with model-only and human-only means, corrected
 estimate, standard error, two-sided interval, prediction weight
 (\code{lambda}), counts and settings. Supply it as \code{estimate} to
 \code{\link[=foundry_provenance]{foundry_provenance()}}. Inspect \code{diagnostic} for small groups (below 30),
