@@ -23,8 +23,9 @@ agreement among planned ratings.}
 \item{...}{Reserved for future use.}
 }
 \value{
-A ggplot2 plot. Print it explicitly inside loops. Only the
-corrected interval uses ipd. Other intervals use the sample standard
+A ggplot2 plot. Print it explicitly inside loops. The difference
+method uses design standard errors and treats the model mean as fixed.
+For ipd fits the two unadjusted intervals use the sample standard
 error and a normal critical value under independent sampling. A model
 interval describes prediction variability, ignoring misclassification.
 A constant prediction has no displayed interval. Cost comparisons

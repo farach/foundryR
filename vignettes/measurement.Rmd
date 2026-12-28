@@ -258,8 +258,20 @@ table(pilot$set_label, pilot$.stable)
 ```
 
 This pilot has just six synthetic review answers selected by stratum.
-Use it to check the data layout. `foundry_estimate()` rejects this design. For a complete analysis with a larger
-random review sample, follow [Correct model-based estimates with human review](corrected-inference.html).
+Inspect the sample weights and how many resolved reviews each group has.
+This tiny pilot is useful for checking the design. A normal interval based
+on so few observations can be misleading.
+
+```{r pilot-groups}
+foundry_review_weights(review)
+groups <- foundry_reliability(ann, human, group_by = group, data = tasks,
+                              boot = 50, seed = 42)
+groups$summary[c("group", "units", "reviewed", "comparison_coverage", "diagnostic")]
+```
+
+For a larger stratified sample, see [Plan and replay a review study](study-design.html).
+For PPI or PPI++ with a simple random sample, follow
+[Correct model-based estimates with human review](corrected-inference.html).
 
 ## Save what someone else needs to audit the run
 

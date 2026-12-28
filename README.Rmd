@@ -143,6 +143,53 @@ and confusion counts with optional ggplot2. With one rating per task, stability
 is unknown. Keep an independent review sample if you use these results to tune
 a prompt.
 
+## Plan a review and estimate a fixed population mean
+
+How many reviews would a new study need for a margin of three percentage
+points? Use the synthetic random pilot above to compare human review alone
+with reviewing model errors. The prices below are illustrative USD per unit.
+The plan assumes a new simple random sample. Check sensitivity to poorer
+model accuracy before committing to a budget.
+
+```{r review-plan}
+plan <- foundry_plan(demo$a, human, population = 10000, margin = .03,
+                     review_cost = 2, annotation_cost = .01,
+                     accuracy = c(.80, .95), effect = .04)
+plan[c("scenario", "accuracy", "reviews", "half_width", "power", "total_usd")]
+```
+
+Suppose we also want enough reviews in a small sector to inspect its errors.
+Here we choose 20 of 30 field tasks and 40 of 90 office tasks. For this
+separate example we simulate reviews from the known task descriptions.
+The coverage table describes each sector. The optional survey package
+accounts for unequal sampling fractions in the overall estimate.
+
+```{r review-sectors}
+tasks <- demo$tasks
+tasks$sector <- rep(c("office", "field"), c(90, 30))
+draw <- foundry_gold_design(tasks, 60, strata = sector, seed = 14,
+                            allocation = c(office = 40, field = 20))
+labels <- draw$sample
+labels$help <- startsWith(labels$text, "Summarize")
+check <- foundry_reliability(demo$a, labels, group_by = sector, data = tasks,
+                             boot = 200, seed = 14)
+check$summary[c("group", "units", "compared", "comparison_coverage", "alpha", "accuracy")]
+```
+
+```{r study-replay, eval = requireNamespace("survey", quietly = TRUE)}
+fixed <- foundry_estimate(demo$a, labels, method = "difference")
+fixed[c("human_mean", "estimate", "std.error", "conf.low", "conf.high")]
+record <- foundry_study(demo$book, demo$a, draw, labels,
+                        reliability = check, estimate = fixed)
+stopifnot(foundry_validate_study(record))
+basename(foundry_export_study(record, tempfile("results-")))
+```
+
+Keep the study object private. The default export contains aggregate tables
+and a replay script. Check small cells before sharing. Run
+`vignette("study-design", package = "foundryR")` for the sampling weights,
+assumptions and instructions for offline replay.
+
 ## Correct a model-based estimate with human review
 
 A model can agree with itself and still label too many tasks positive. How much does that change the estimate? The package includes an offline simulation of 2,400 tasks, five ratings per task and a random review sample of 250. The simulation lets us check the answer against the full set of known outcomes.

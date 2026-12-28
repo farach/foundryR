@@ -1,3 +1,11 @@
+# foundryR 1.5.0
+
+- `foundry_gold_design()` accepts named review counts by stratum. `foundry_review_weights()` recovers inclusion probabilities and weights from the private design. Recreate older stratified draws from the original frame and seed to record membership.
+- `foundry_estimate(method = "difference")` uses the optional survey package to correct the mean of a fixed population under simple or stratified random sampling without replacement. PPI and PPI++ retain their original sampling assumptions. Provenance 1.2 records the new method and custom allocations. Validation also accepts version 1.1.
+- `foundry_plan()` projects simple random review counts, precision, two-sided power and costs from pilot reviews. Binary sensitivity scenarios use assumed accuracy bounds.
+- `foundry_reliability(group_by = ...)` reports coverage, agreement, class metrics and confusion counts by group. Its accuracy describes resolved reviews, including when sampling fractions differ.
+- `foundry_study()` links reviews, adjudication and analyses. `foundry_validate_study()` replays the analysis offline. `foundry_export_study()` shares aggregate tables by default and writes private inputs only on request. See `vignette("study-design", package = "foundryR")`.
+
 # foundryR 1.4.0
 
 - The default annotation cache keeps up to 100 MiB of the newest records. Project caches are preserved. Use `foundry_cache_prune()` to preview or remove older entries, optionally for one codebook.

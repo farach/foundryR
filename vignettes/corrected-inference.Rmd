@@ -241,14 +241,27 @@ Independent units and a common population for reviewed and unreviewed data
 are central assumptions. Do not select only likely mistakes, tune the prompt
 on the same reviews, or count repeated tasks as independent observations.
 
-The wrapper fits an unweighted model. It does not calculate survey weights,
-stratified or cluster-robust variances, or finite-population corrections.
-A saved stratified design stops the unweighted fit. Use `foundry_to_ipd()`
-with a design-aware analysis. A plain table of labels without design metadata
-cannot establish random sampling. The diagnostic flags this case. Prefer
-[verified import](review-and-compare.html) over raw CSV input.
+PPI and PPI++ use unweighted fits. A saved stratified design stops these
+fits. A plain table of labels without design metadata cannot establish
+random sampling. Prefer [verified import](review-and-compare.html) over
+raw CSV input.
 
-For a stratified sample, inspect the sampling fractions and obtain an analysis
-that reflects the sampling design. With a small review sample or a rare
-category, the normal approximation can be poor. A proportion or interval
-can extend beyond zero or one. The package leaves these values visible.
+## Estimate the mean for exactly these 2,400 tasks
+
+For a fixed list of tasks, condition on all the recorded predictions and
+estimate the average review error using the sampling design. Add that error
+to the full list's prediction mean. The finite population correction reduces
+the sampling variance as the review fraction grows. This calculation uses the
+optional survey package and a normal approximation.
+
+```{r finite-mean, eval = requireNamespace("survey", quietly = TRUE)}
+fixed <- foundry_estimate(study$ann, study$human, method = "difference")
+fixed[c("model_mean", "human_mean", "estimate", "std.error", "conf.low", "conf.high")]
+stopifnot(fixed$n_used == 2400, fixed$model_se == 0)
+```
+
+See [Plan and replay a review study](study-design.html) to oversample
+small strata and check the weights. Neither approach handles clustered
+sampling here. With few reviews or a rare category, normal intervals can
+perform poorly. A proportion or interval can extend beyond zero or one.
+The package leaves these values visible.

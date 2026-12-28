@@ -5,8 +5,9 @@
 #'   matrix of human and predicted labels, or the distribution of modal
 #'   agreement among planned ratings.
 #' @param ... Reserved for future use.
-#' @return A ggplot2 plot. Print it explicitly inside loops. Only the
-#'   corrected interval uses ipd. Other intervals use the sample standard
+#' @return A ggplot2 plot. Print it explicitly inside loops. The difference
+#'   method uses design standard errors and treats the model mean as fixed.
+#'   For ipd fits the two unadjusted intervals use the sample standard
 #'   error and a normal critical value under independent sampling. A model
 #'   interval describes prediction variability, ignoring misclassification.
 #'   A constant prediction has no displayed interval. Cost comparisons
@@ -41,6 +42,10 @@ plot.foundry_reliability <- function(x, type = c("alpha", "confusion", "agreemen
   theme <- measurement_theme()
   if (type == "confusion") {
     data <- x$confusion
+    if (!is.null(x$group_by)) {
+      data <- data[data$n > 0, ]
+      data$field <- paste(data$group, data$field, sep = " / ")
+    }
     if (!nrow(data)) cli::cli_abort("Compare resolved labels with human ratings first.")
     return(ggplot2::ggplot(data, ggplot2::aes(.data$predicted, .data$human)) +
              ggplot2::geom_tile(ggplot2::aes(fill = .data$n), colour = "white") +
@@ -63,6 +68,7 @@ plot.foundry_reliability <- function(x, type = c("alpha", "confusion", "agreemen
                            y = "Units", caption = "Dashed line marks the stability threshold.") + theme)
   }
   data <- x$summary
+  if (!is.null(x$group_by)) data$field <- paste(data$group, data$field, sep = " / ")
   if (all(is.na(data$alpha))) cli::cli_abort("No field has a defined alpha.")
   ggplot2::ggplot(data, ggplot2::aes(.data$alpha, .data$field)) +
     ggplot2::geom_segment(ggplot2::aes(x = .data$lower, xend = .data$upper, yend = .data$field),
@@ -106,15 +112,21 @@ plot.foundry_estimate <- function(x, ...) {
   labels <- c("Corrected", "Human only", "Model only")
   data <- data.frame(source = factor(labels, levels = labels),
                      value = c(x$estimate, x$human_mean, x$model_mean))
-  margin <- stats::qnorm((1 + x$conf) / 2) * c(x$human_se, x$model_se)
+  margin <- stats::qnorm((1 - x$conf) / 2, lower.tail = FALSE) * c(x$human_se, x$model_se)
   data$low <- c(x$conf.low, data$value[2:3] - margin)
   data$high <- c(x$conf.high, data$value[2:3] + margin)
+  finite <- identical(x$method, "difference")
+  caption <- if (finite) {
+    sprintf("%.1f%% design intervals. The model mean is fixed.", 100 * x$conf)
+  } else {
+    sprintf("%.1f%% intervals. Model uncertainty excludes labeling bias.", 100 * x$conf)
+  }
   ggplot2::ggplot(data, ggplot2::aes(.data$value, .data$source)) +
     ggplot2::geom_segment(ggplot2::aes(x = .data$low, xend = .data$high,
                                        yend = .data$source, colour = .data$source)) +
     ggplot2::geom_point(ggplot2::aes(colour = .data$source), size = 3.5) +
     ggplot2::scale_colour_manual(values = c("#117875", "#152C46", "#B34719"), guide = "none") +
     ggplot2::labs(title = paste("Estimated mean for", x$outcome), x = "Mean", y = NULL,
-                  caption = sprintf("%.1f%% intervals. Model uncertainty excludes labeling bias.", 100 * x$conf)) +
+                  caption = caption) +
     theme
 }

@@ -11,7 +11,7 @@ foundry_estimate(
   collapse = c("majority", "mean", "unanimous"),
   positive = NULL,
   threshold = 0.8,
-  method = c("ppi_plusplus", "ppi"),
+  method = c("ppi_plusplus", "ppi", "difference"),
   conf = 0.95
 )
 }
@@ -33,7 +33,7 @@ Logical labels always target \code{TRUE}. Numeric labels retain their scale.}
 \item{threshold}{Stability threshold, as in \code{\link[=foundry_consensus]{foundry_consensus()}}.}
 
 \item{method}{\code{"ppi_plusplus"} for adaptive weighting or \code{"ppi"} for
-a fixed weight of one.}
+a fixed weight of one, or \code{"difference"} for finite-population inference.}
 
 \item{conf}{Confidence level strictly between zero and one.}
 }
@@ -45,10 +45,11 @@ estimate, standard error, two-sided interval, prediction weight
 rare classes (below 10 reviews), incomplete ratings, constant predictions
 or missing design metadata. These are screening heuristics. \code{n_used}
 counts all units and \code{n_incomplete} counts units missing ratings.
-Known stratified designs require a separate design-aware analysis.
+For \code{"difference"} the model mean is fixed and \code{model_se} is zero.
 }
 \description{
-Fits prediction-powered inference using the optional ipd package. The
+The default fits prediction-powered inference using the optional ipd
+package. For a fixed population see the difference method below. The
 intercept in an intercept-only linear model estimates the mean. The
 correction adds the weighted difference between mean predictions on
 unreviewed and reviewed units to the human mean. PPI++ estimates the
@@ -56,10 +57,20 @@ weight from the data. PPI fixes it at one.
 }
 \details{
 Use independent units from one population and a random review sample
-held out from prompt tuning. The normal interval is asymptotic and
+held out from prompt tuning. The ipd interval is asymptotic and
 unweighted. It does not adjust for clustering, complex survey designs,
 selection for disagreement or systematic reviewer error. For proportions,
 results are left on their original scale even if outside zero to one.
+
+For \code{method = "difference"} the target is the mean in the
+annotated finite population. Add its fixed prediction mean to the
+review-weighted mean of Y minus f. The optional survey package
+estimates standard errors under stratified or simple random sampling
+without replacement, with finite population corrections. The interval
+uses a normal critical value. Each non-census stratum needs at least
+two reviews. Use a prespecified predictor independent of the review
+selection. Only a full census warrants a zero-width interval.
+See \code{\link[=foundry_review_weights]{foundry_review_weights()}} and \code{\link[=foundry_plan]{foundry_plan()}}.
 }
 \examples{
 \donttest{

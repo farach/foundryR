@@ -12,7 +12,9 @@ foundry_reliability(
   boot = 1000L,
   conf = 0.95,
   seed = NULL,
-  threshold = 0.8
+  threshold = 0.8,
+  group_by = NULL,
+  data = NULL
 )
 }
 \arguments{
@@ -34,6 +36,16 @@ two finite draws. Use many more for a stable percentile interval.}
 \item{seed}{Optional integer seed for resampling units.}
 
 \item{threshold}{Stability threshold as in \code{\link[=foundry_consensus]{foundry_consensus()}}.}
+
+\item{group_by}{Optional bare or quoted name of a group column. Every
+unit must have one group shared by all its replicates.}
+
+\item{data}{Optional population table containing this column and the
+annotation ID exactly once per unit. Otherwise use a column in \code{ann}.
+Grouped results include resolution, review and comparison coverage
+as fractions of all units in the group. Accuracy describes resolved
+reviews without design weights. Groups with fewer than 30 comparisons
+are flagged for inspection. Empty comparisons have a zero-count row.}
 }
 \value{
 A \code{foundry_reliability} list with \code{summary}, \code{per_class} and
@@ -57,6 +69,11 @@ one-versus-rest counts. Repeated model agreement alone cannot establish
 validity against human judgments.
 }
 \examples{
+demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
+tasks <- demo$tasks
+tasks$sector <- rep(c("A", "B"), c(90, 30))
+foundry_reliability(demo$a, demo$human, group_by = sector,
+                    data = tasks, boot = 20, seed = 14)$summary
 \dontrun{
 rel <- foundry_reliability(ann, human = human, boot = 500, seed = 12)
 rel$confusion

@@ -18,6 +18,9 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
     if (!inherits(rel, "foundry_reliability") || !identical(rel$run, annotation_signature(ann))) {
       cli::cli_abort("Reliability must describe these same annotation rows.")
     }
+    if (!is.null(rel$group_by)) {
+      cli::cli_abort("Use {.fn foundry_study} for grouped reliability results.")
+    }
     # Free-text and continuous class labels can identify individual responses.
     public <- vapply(book$schema$properties, function(s) {
       s$type == "boolean" || !is.null(s$enum)
@@ -47,7 +50,8 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
           (!is.null(inference$record$n_labeled) && design$n[1] != n_reviewed)) {
       cli::cli_abort("Supply a gold design record for this population.")
     }
-    if (!is.null(inference$record$estimate) && any(design$method != "simple random")) {
+    if (!is.null(inference$record$estimate) && !identical(inference$record$method, "difference") &&
+          any(design$method != "simple random")) {
       cli::cli_abort("A stratified design cannot be attributed to an unweighted estimate.")
     }
     for (known in list(rel$gold, inference$gold)) {
@@ -55,10 +59,13 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
         cli::cli_abort("Review sampling design differs from the analysis.")
       }
     }
+    # Do not copy the private per-ID membership attribute to aggregate counts.
+    counts <- tibble::tibble(stratum = design$stratum, population = design$population,
+                             selected = design$selected)
     design <- list(n = design$n[1], design = design$method[1], strata = design$strata[1],
                    design_sha256 = design_hash(design),
                    sample_sha256 = design$sample_sha256[1],
-                   seed = design$seed[1], counts = design[c("stratum", "population", "selected")])
+                   seed = design$seed[1], counts = counts)
   } else if (!is.null(n_reviewed)) {
     design <- list(n = n_reviewed, design = "unspecified", strata = NULL, seed = NULL,
                    design_sha256 = NULL, sample_sha256 = sample_hash)
@@ -80,7 +87,9 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
     input * m$rates[["input"]] + output * m$rates[["output"]]
   }
   structure(list(
-    provenance_version = "1.1", created = foundry_utc_now(),
+    provenance_version = if (identical(inference$record$method, "difference") ||
+                               identical(design$design, "custom stratified")) "1.2" else "1.1",
+    created = foundry_utc_now(),
     codebook = list(name = book$name, version = book$version, sha256 = book$hash,
                     n_examples = length(book$examples),
                     schema = foundry_preserve_schema_arrays(book$schema)),
@@ -186,9 +195,15 @@ estimate_record <- function(estimate, ann, rel) {
       cli::cli_abort("Supply one complete {.fn foundry_estimate} result.")
     }
     record <- stats::setNames(lapply(keys, function(key) estimate[[key]]), keys)
-    record$formula <- "Y - f ~ 1"
-    record$model <- "ols"
-    record$package_versions <- list(ipd = info$ipd_version)
+    if (identical(record$method, "difference")) {
+      record$formula <- "mean(f) + svymean(Y - f)"
+      record$model <- "finite population"
+      record$package_versions <- list(survey = info$survey_version)
+    } else {
+      record$formula <- "Y - f ~ 1"
+      record$model <- "ols"
+      record$package_versions <- list(ipd = info$ipd_version)
+    }
   } else if (isS4(estimate) && inherits(estimate, "ipd")) {
     fit <- estimate
     info <- attr(fit@data_l, "foundry_ipd")
@@ -262,6 +277,13 @@ estimate_paragraph <- function(x) {
     sprintf("We retained %d unstable units.", x$n_unstable)
   }
   if (!is.na(x$diagnostic)) details <- paste(details, x$diagnostic)
+  if (identical(x$method, "difference")) {
+    return(sprintf(paste("Using the finite-population difference estimator with survey %s,",
+                         "we adjusted the prediction mean using %d reviews.",
+                         "The estimated mean for %s was %.4f (%.1f%% interval %.4f to %.4f). %s"),
+                   x$package_versions$survey, x$n_labeled, outcome, x$estimate,
+                   100 * x$conf, x$conf.low, x$conf.high, details))
+  }
   sprintf(
     paste("Using %s in ipd %s with %d reviewed and %d unreviewed units,",
           "we estimated a mean of %.4f for %s (%.1f%% confidence interval %.4f to %.4f).",

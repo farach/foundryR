@@ -1,6 +1,79 @@
 # foundryR Measurement Layer: Implementation Specification
 
-Status: original draft with the following approved scope amendments for 1.4.0
+## 1.5.0 amendment — from review design to a reproducible estimate
+
+The four workstreams below extend the frozen 1.4.0 implementation at
+`b1b6c80`. They supersede conflicting draft API, dependency and milestone
+instructions for this branch. Keep the 1.4.0 release, its submission
+archive and main branch untouched. Deliver the integrated changes on
+`feature/measurement-1.5.0`. Retain one deployment per run, optional prices,
+blinded review, flagged unstable units and offline analysis. Regression
+wrappers, clustered designs, publication and new providers stay separate.
+
+### 1.5 A. Probability sampling and inference (§§5–6)
+
+- Extend `foundry_gold_design()` with optional named whole-number stratum
+  counts summing to n. Keep proportional allocation by default. Record the
+  realized population sizes, draw counts and sampling probabilities. Bind
+  sampled IDs to strata across CSV import and adjudication without adding
+  them to the review sheet. `foundry_review_weights()` returns per-ID
+  probabilities, inverse weights and stratum counts from the private design.
+- Add explicit `foundry_estimate(method = "difference")` for a fixed
+  population of annotated units. Add the known full-frame prediction mean
+  to the design-weighted mean of reviewed residuals Y minus f. Use optional
+  `survey` to estimate human and residual means and standard errors with
+  stratified sampling without replacement and finite population corrections.
+  This is a standard difference estimator. PPI/PPI++ remain unweighted
+  ipd fits and reject known stratified reviews. Do not silently switch targets.
+- Require complete reviewed outcomes and predictions, verified membership
+  and positive inclusion probabilities. Reject non-census singleton samples.
+  A census has no sampling uncertainty. Flag sparse designs and avoid
+  claiming precision from zero observed residual variance in a sample.
+  Carry the method, uncertainty, design and package version into provenance.
+  Preserve reading v1.1 records and keep model identity distinct from aliases.
+
+### 1.5 B. Pilot planning (§6.4)
+
+- `foundry_plan()` plans a new independent simple random review of a
+  fixed population. Use the requested normal interval half-width,
+  confidence level and finite population size. Compare the human-only
+  and difference approaches using pilot variation. Show sensitivity to
+  prediction quality, expected precision, optional two-sided power for
+  a specified effect, per-review costs and per-unit annotation costs.
+  Mark uninformative pilots and rare outcomes. Describe assumptions and
+  limitations. A projection is neither an invoice nor a coverage guarantee.
+
+### 1.5 C. Subgroup validation (§6.3)
+
+- Add `group_by` to `foundry_reliability()`. Accept a column on the
+  annotations or a separate population table aligned by ID. Require a
+  single nonmissing group for every unit. Validate the complete study
+  before splitting. Preserve each group in the summary, class metrics and
+  confusion counts, including groups with no reviews. Report coverage,
+  unresolved and excluded units, sparse groups and unit-bootstrap alpha
+  intervals. Label accuracy as descriptive on the resolved review subset.
+
+### 1.5 D. Study records (§§5.3, 6.6, 9–10)
+
+- `foundry_study()` links codebook, run, design and reviews with optional
+  adjudication, comparison runs, subgroup results, plan and estimate.
+  `foundry_validate_study()` checks linkage, detects changes and verifies
+  reproducible analysis offline. `foundry_export_study()` writes a
+  versioned aggregate manifest, methods, tables and runnable R script.
+  Omit source text, prompts, individual labels, IDs, group names, credentials
+  and private input files by default. Allow explicit private RDS export.
+  Never overwrite an existing study. State what cannot be reconstructed
+  from aggregate records alone.
+- Exercise unequal allocation, reordered review files, singleton and census
+  strata, known finite-population examples, pilot sensitivity, missing and
+  tiny groups, tampered records and private replay. Run independent numerical
+  checks, the full test suite, isolated examples, README, vignettes,
+  source archive checks and branch CI. Examples use synthetic offline data.
+  Reproduce the 500-draw comparison to independent stratum calculations
+  with `Rscript maintainer/simulation-1.5.R` from the repository root.
+  The checked-in CSV describes this one synthetic population only.
+
+## 1.4.0 amendments and original draft
 
 The 1.4.0 plan extends the original API with blinded CSV exchange,
 adjudication, comparisons of named completed runs, JSON validation and

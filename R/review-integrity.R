@@ -64,6 +64,12 @@ review_verify <- function(record, sample_hash = NULL, ann = NULL) {
         is.null(record[["population_sha256"]])) {
     cli::cli_abort("Unverifiable review sample. Recreate the design with {.arg id} and the original seed.")
   }
+  if (!is.null(record[["membership_sha256"]])) {
+    group <- attr(record, "membership")
+    if (is.null(group) || !identical(unique(record$membership_sha256), membership_hash(record, group))) {
+      cli::cli_abort("Review stratum membership or allocation has changed.")
+    }
+  }
   if (!is.null(sample_hash) && !identical(sample_hash, record$sample_sha256[[1]])) {
     cli::cli_abort("Review sample IDs differ from the recorded design.")
   }
@@ -97,6 +103,14 @@ review_check <- function(human, id, ann = NULL) {
   }
   if (!is.null(record)) {
     review_verify(record, review_hash(human[[id]]), ann)
+    strata <- record$strata[[1]]
+    membership <- attr(record, "membership")
+    if (!is.null(membership) && strata %in% names(human)) {
+      expected <- record$stratum[unname(membership[as.character(human[[id]])])]
+      if (!identical(unname(as.character(human[[strata]])), expected)) {
+        cli::cli_abort("Review stratum membership has changed.")
+      }
+    }
     text <- record$text_col[[1]]
     if (!is.na(text) && text %in% names(human) &&
           !identical(review_hash(human[[id]], review_text_hash(human[[text]])), record$text_sha256[[1]])) {

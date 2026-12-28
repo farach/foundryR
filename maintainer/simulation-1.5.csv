@@ -1,0 +1,2 @@
+"draws","truth","mean_estimate","analytic_sd","empirical_sd","estimated_rms_se","coverage"
+500,0.5,0.5008625,0.0423080399207876,0.0419099135104202,0.0421889254145158,0.958

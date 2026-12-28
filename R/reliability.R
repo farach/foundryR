@@ -23,6 +23,14 @@
 #' @param conf Confidence level strictly between zero and one.
 #' @param seed Optional integer seed for resampling units.
 #' @param threshold Stability threshold as in [foundry_consensus()].
+#' @param group_by Optional bare or quoted name of a group column. Every
+#'   unit must have one group shared by all its replicates.
+#' @param data Optional population table containing this column and the
+#'   annotation ID exactly once per unit. Otherwise use a column in `ann`.
+#'   Grouped results include resolution, review and comparison coverage
+#'   as fractions of all units in the group. Accuracy describes resolved
+#'   reviews without design weights. Groups with fewer than 30 comparisons
+#'   are flagged for inspection. Empty comparisons have a zero-count row.
 #' @return A `foundry_reliability` list with `summary`, `per_class` and
 #'   `confusion` tibbles and resampling metadata. Undefined statistics are NA.
 #'   The summary counts unresolved modal predictions across all units,
@@ -34,6 +42,11 @@
 #'   for nominal scales. Educational and Psychological Measurement, 20, 37-46.
 #' @export
 #' @examples
+#' demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
+#' tasks <- demo$tasks
+#' tasks$sector <- rep(c("A", "B"), c(90, 30))
+#' foundry_reliability(demo$a, demo$human, group_by = sector,
+#'                     data = tasks, boot = 20, seed = 14)$summary
 #' \dontrun{
 #' rel <- foundry_reliability(ann, human = human, boot = 500, seed = 12)
 #' rel$confusion
@@ -41,7 +54,8 @@
 #' }
 foundry_reliability <- function(ann, human = NULL, by = NULL,
                                 level = c("nominal", "ordinal"), boot = 1000L,
-                                conf = 0.95, seed = NULL, threshold = 0.8) {
+                                conf = 0.95, seed = NULL, threshold = 0.8,
+                                group_by = NULL, data = NULL) {
   g <- measurement_groups(ann)
   level <- match.arg(level)
   boot <- measurement_integer(boot, "boot", 0)
@@ -58,8 +72,28 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
   if (length(g$rows) != g$meta$units || any(lengths(g$rows) != g$meta$reps)) {
     cli::cli_abort("Supply the full annotation, including failed ratings.")
   }
-  if (!is.null(human)) joined <- foundry_gold_join(ann, human)
+  joined <- if (!is.null(human)) foundry_gold_join(ann, human)
   if (boot || !is.null(seed)) seed <- measurement_seed(seed)
+  group <- rlang::enexpr(group_by)
+  if (is.null(group) && !is.null(data)) cli::cli_abort("Specify {.arg group_by} with {.arg data}.")
+  tables <- if (is.null(group)) {
+    reliability_tables(ann, human, joined, g, fields, level, boot, conf, seed, threshold)
+  } else {
+    subgroup_tables(ann, human, joined, g, fields, level, boot, conf, seed, threshold,
+                    rlang::as_name(group), data)
+  }
+  structure(c(tables, list(
+    level = level, boot = boot, conf = conf,
+    seed = seed, threshold = threshold, run = annotation_signature(ann),
+    gold = attr(human, "gold_design"), n_human = nrow(human),
+    sample_hash = if (!is.null(human)) review_hash(human[[g$meta$id_col]]),
+    reviews = review_signatures(human, g$meta$id_col, fields)
+  )), class = "foundry_reliability")
+}
+
+
+reliability_tables <- function(ann, human, joined, g, fields, level, boot, conf, seed, threshold,
+                               grouped = FALSE) {
   summaries <- classes <- matrices <- agreements <- list()
   for (field in fields) {
     x <- ann[[field]]
@@ -81,7 +115,7 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
     }
     stat <- measurement_alpha(match(x, categories), g$index, length(g$rows),
                               level, boot, conf, seed)
-    if (is.na(stat$value)) {
+    if (is.na(stat$value) && !grouped) {
       cli::cli_warn("Alpha undefined for {.field {field}}. Need paired ratings and variation.")
     }
     cmp <- measurement_compare(field, vote$values, truth, categories)
@@ -94,24 +128,22 @@ foundry_reliability <- function(ann, human = NULL, by = NULL,
       excluded = sum(!is.na(truth)) - cmp$n,
       compared = cmp$n, accuracy = cmp$accuracy, kappa = cmp$kappa
     )
+    if (grouped && !cmp$n) {
+      cmp$classes <- tibble::tibble(
+        field = field, label = if (length(categories)) as.character(categories) else NA_character_, support = 0L,
+        precision = NA_real_, recall = NA_real_, sensitivity = NA_real_, specificity = NA_real_
+      )
+      cmp$confusion <- tibble::tibble(field = field, predicted = NA_character_, human = NA_character_, n = 0L)
+    }
     classes[[field]] <- cmp$classes
     matrices[[field]] <- cmp$confusion
     agreements[[field]] <- vote$agreement
   }
-  structure(list(
-    summary = dplyr::bind_rows(summaries), per_class = dplyr::bind_rows(classes),
-    confusion = dplyr::bind_rows(matrices), level = level, boot = boot, conf = conf,
-    seed = seed, threshold = threshold, run = annotation_signature(ann),
-    gold = attr(human, "gold_design"), n_human = nrow(human),
-    sample_hash = if (!is.null(human)) review_hash(human[[g$meta$id_col]]),
-    agreement = agreements,
-    reviews = review_signatures(human, g$meta$id_col, fields)
-  ), class = "foundry_reliability")
+  list(summary = dplyr::bind_rows(summaries), per_class = dplyr::bind_rows(classes),
+       confusion = dplyr::bind_rows(matrices), agreement = agreements)
 }
 
 
-# Sparse coincidence counts. Each observed unit contributes n ordered
-# coincidences, even with missing coders. Reweight entire units for the CI.
 measurement_alpha <- function(code, unit, units, level, boot, conf, seed) {
   count <- tabulate(unit[!is.na(code)], nbins = units)
   paired <- sum(count >= 2L)
@@ -232,6 +264,11 @@ report <- function(x) {
       } else {
         text <- paste(text, "No reviewed units had a resolved modal label.")
       }
+    }
+    if (!is.null(x$group_by)) {
+      text <- paste(x$group_by, r$group, "-", text,
+                    sprintf("Compared %d of %d units. Accuracy describes resolved reviews.", r$compared, r$units))
+      if (!is.na(r$diagnostic)) text <- paste(text, r$diagnostic)
     }
     text
   }, character(1)), collapse = " ")

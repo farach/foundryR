@@ -1,8 +1,8 @@
 #' Validate an annotation record against its versioned JSON schema
 #'
-#' Checks the structure, counts and interval ordering of a version 1.1
-#' record with the optional jsonvalidate package. The draft-07 schema is
-#' installed at `system.file("schema", "provenance-1.1.json", package = "foundryR")`.
+#' Checks the structure, counts and interval ordering of a version 1.1 or 1.2
+#' record with the optional jsonvalidate package. The draft-07 schemas
+#' are installed under `system.file("schema", package = "foundryR")`.
 #' This checks internal consistency. Keep the original study data to verify
 #' the hashes, analysis and sampling assumptions independently.
 #'
@@ -34,10 +34,11 @@ foundry_validate_provenance <- function(prov) {
     json <- paste(readLines(prov, encoding = "UTF-8", warn = FALSE), collapse = "\n")
   }
   x <- jsonlite::parse_json(json, simplifyVector = FALSE)
-  if (!is.list(x) || !identical(x$provenance_version, "1.1")) {
-    cli::cli_abort("Expected an annotation record with provenance version 1.1.")
+  if (!is.list(x) || !any(vapply(c("1.1", "1.2"), identical, logical(1), x$provenance_version))) {
+    cli::cli_abort("Expected an annotation record with provenance version 1.1 or 1.2.")
   }
-  schema <- system.file("schema", "provenance-1.1.json", package = "foundryR", mustWork = TRUE)
+  file <- paste0("provenance-", x$provenance_version, ".json")
+  schema <- system.file("schema", file, package = "foundryR", mustWork = TRUE)
   valid <- jsonvalidate::json_validate(json, schema, engine = "ajv", verbose = TRUE)
   if (!isTRUE(valid)) {
     errors <- attr(valid, "errors")
@@ -91,8 +92,14 @@ foundry_validate_provenance <- function(prov) {
   }
   if (!is.null(e$estimate) && (e$conf.low > e$estimate || e$conf.high < e$estimate ||
                                  e$n_used != n || e$n_incomplete > n || (e$n_unstable %||% 0) > n ||
-                                 g$design == "proportional stratified")) {
+                                 (grepl("stratified", g$design) && e$method != "difference"))) {
     cli::cli_abort("Inconsistent estimate or interval.")
+  }
+  if (identical(e$method, "difference") && !is.null(e$estimate)) {
+    if (is.null(g$counts) || any(selected == 0 | (selected < 2 & selected < sizes)) ||
+          (e$n_unlabeled == 0) != (e$std.error == 0) || e$model_se != 0 || e$lambda != 1) {
+      cli::cli_abort("Inconsistent finite-population design or interval.")
+    }
   }
   invisible(TRUE)
 }

@@ -160,6 +160,25 @@ checks totals and interval ordering. Hashes help detect accidental substitutions
 Neither a hash nor a successful check establishes the quality of the labels.
 Keep the actual inputs, saved outputs and analysis code securely.
 
+## Replay the two reviews and paired comparison
+
+Keep the original imported tables and the decisions. Validation recomputes
+the disagreements, applies the decisions again and compares both runs on
+the same IDs. Use the named reviews in the original order. The private
+study includes the original texts, so store it in a protected location.
+
+```{r combined-record}
+saved <- foundry_study(book, demo$a, design, reviews = list(first = a, second = b),
+                       adjudication = final, reliability = rel,
+                       runs = list(deep = demo$b), boot = 100, seed = 14)
+stopifnot(foundry_validate_study(saved))
+saved$comparison$pairs
+basename(foundry_export_study(saved, tempfile("aggregate-")))
+```
+
+See [Plan and replay a review study](study-design.html) for a private replay
+and an estimate that accounts for different sampling fractions.
+
 ## Limitations
 
 The comparison conditions on these fitted prompts and observed runs. It does

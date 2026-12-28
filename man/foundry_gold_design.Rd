@@ -10,7 +10,8 @@ foundry_gold_design(
   strata = NULL,
   seed = NULL,
   id = NULL,
-  text = NULL
+  text = NULL,
+  allocation = NULL
 )
 }
 \arguments{
@@ -26,12 +27,17 @@ foundry_gold_design(
 When omitted, a single conventional ID (id, unit, key or a name ending
 in _id) and text (text, task, comment or note) are detected. Specify both
 explicitly for export and import when names are ambiguous.}
+
+\item{allocation}{Optional named counts for every stratum. Use an ID with custom
+allocation. Counts must sum to \code{n} and fit the available population. Omit for proportional
+allocation. Zero places preclude full-population difference estimation.
+Use \code{\link[=foundry_review_weights]{foundry_review_weights()}} for the selected units.}
 }
 \value{
 A list containing \code{sample} with a \code{.gold} flag and a \code{record} tibble.
 }
 \description{
-Sample before inspecting predictions. Stratified samples allocate places
+Sample before inspecting predictions. By default, stratified samples allocate places
 proportionally by largest remainder, breaking ties in first-seen order.
 A small stratum can receive zero places. Save the record and preserve the
 original row order for reproducible sampling.

@@ -28,7 +28,11 @@
 foundry_to_ipd <- function(ann, human, outcome = NULL,
                            collapse = c("majority", "mean", "unanimous"),
                            positive = NULL, threshold = 0.8) {
-  collapse <- match.arg(collapse)
+  measurement_data(ann, human, outcome, match.arg(collapse), positive, threshold)
+}
+
+
+measurement_data <- function(ann, human, outcome, collapse, positive, threshold, census = FALSE) {
   measurement_number(threshold, "threshold", 0, 1)
   g <- measurement_groups(ann)
   if (length(g$rows) != g$meta$units || any(lengths(g$rows) != g$meta$reps)) {
@@ -74,7 +78,7 @@ foundry_to_ipd <- function(ann, human, outcome = NULL,
     }, numeric(1))
   }
   truth <- encode(joined[[paste0(outcome, "_human")]][g$first])
-  if (sum(!is.na(truth)) != nrow(human) || !anyNA(truth)) {
+  if (sum(!is.na(truth)) != nrow(human) || (!census && !anyNA(truth))) {
     cli::cli_abort("Provide a review subset with both labeled and unlabeled units.")
   }
   out <- tibble::tibble(
@@ -101,21 +105,22 @@ foundry_to_ipd <- function(ann, human, outcome = NULL,
 
 #' Estimate a corrected proportion or mean from model ratings and human review
 #'
-#' Fits prediction-powered inference using the optional ipd package. The
+#' The default fits prediction-powered inference using the optional ipd
+#' package. For a fixed population see the difference method below. The
 #' intercept in an intercept-only linear model estimates the mean. The
 #' correction adds the weighted difference between mean predictions on
 #' unreviewed and reviewed units to the human mean. PPI++ estimates the
 #' weight from the data. PPI fixes it at one.
 #'
 #' Use independent units from one population and a random review sample
-#' held out from prompt tuning. The normal interval is asymptotic and
+#' held out from prompt tuning. The ipd interval is asymptotic and
 #' unweighted. It does not adjust for clustering, complex survey designs,
 #' selection for disagreement or systematic reviewer error. For proportions,
 #' results are left on their original scale even if outside zero to one.
 #'
 #' @inheritParams foundry_to_ipd
 #' @param method `"ppi_plusplus"` for adaptive weighting or `"ppi"` for
-#'   a fixed weight of one.
+#'   a fixed weight of one, or `"difference"` for finite-population inference.
 #' @param conf Confidence level strictly between zero and one.
 #' @return A one-row tibble with model-only and human-only means, corrected
 #'   estimate, standard error, two-sided interval, prediction weight
@@ -124,7 +129,16 @@ foundry_to_ipd <- function(ann, human, outcome = NULL,
 #'   rare classes (below 10 reviews), incomplete ratings, constant predictions
 #'   or missing design metadata. These are screening heuristics. `n_used`
 #'   counts all units and `n_incomplete` counts units missing ratings.
-#'   Known stratified designs require a separate design-aware analysis.
+#'   For `"difference"` the model mean is fixed and `model_se` is zero.
+#' @details For `method = "difference"` the target is the mean in the
+#'   annotated finite population. Add its fixed prediction mean to the
+#'   review-weighted mean of Y minus f. The optional survey package
+#'   estimates standard errors under stratified or simple random sampling
+#'   without replacement, with finite population corrections. The interval
+#'   uses a normal critical value. Each non-census stratum needs at least
+#'   two reviews. Use a prespecified predictor independent of the review
+#'   selection. Only a full census warrants a zero-width interval.
+#'   See [foundry_review_weights()] and [foundry_plan()].
 #' @references Angelopoulos, Duchi and Zrnic (2023). PPI++: Efficient
 #'   Prediction-Powered Inference. \doi{10.48550/arXiv.2311.01453}.
 #' @export
@@ -139,17 +153,19 @@ foundry_to_ipd <- function(ann, human, outcome = NULL,
 foundry_estimate <- function(ann, human, outcome = NULL,
                              collapse = c("majority", "mean", "unanimous"),
                              positive = NULL, threshold = 0.8,
-                             method = c("ppi_plusplus", "ppi"), conf = 0.95) {
+                             method = c("ppi_plusplus", "ppi", "difference"), conf = 0.95) {
   method <- match.arg(method)
   collapse <- match.arg(collapse)
   measurement_number(conf, "conf", 0, 1)
   if (conf == 0 || conf == 1) cli::cli_abort("Use a confidence level strictly between 0 and 1.")
-  dat <- foundry_to_ipd(ann, human, outcome, collapse, positive, threshold)
+  dat <- measurement_data(ann, human, outcome, collapse, positive, threshold, census = method == "difference")
   info <- attr(dat, "foundry_ipd")
   reviewed <- dat$set_label == "labeled"
   n <- sum(reviewed)
   m <- sum(!reviewed)
-  if (min(n, m) < 2L) cli::cli_abort("Need at least two reviewed and two unreviewed units.")
+  if (method != "difference" && min(n, m) < 2L) {
+    cli::cli_abort("Need at least two reviewed and two unreviewed units.")
+  }
   if (any(!is.finite(dat$f))) {
     missing <- sum(!is.finite(dat$f))
     cli::cli_abort(c(
@@ -157,6 +173,7 @@ foundry_estimate <- function(ann, human, outcome = NULL,
       "i" = "Inspect {.fn foundry_to_ipd}, retry failed ratings or use {.code collapse = 'mean'} for ties."
     ))
   }
+  if (method == "difference") return(difference_estimate(dat, info, reviewed, conf))
   if (length(unique(dat$Y[reviewed])) == 1L) {
     cli::cli_abort("Human labels have no variation. Collect more reviews before fitting an interval.")
   }
@@ -168,7 +185,7 @@ foundry_estimate <- function(ann, human, outcome = NULL,
     if (any(design$method != "simple random")) {
       cli::cli_abort(c(
         "Unweighted inference does not support a stratified design.",
-        "i" = "Use {.fn foundry_to_ipd} to prepare data for a design-aware analysis."
+        "i" = "For a fixed population use {.code method = 'difference'} with a recorded design."
       ))
     }
   }

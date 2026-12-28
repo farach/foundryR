@@ -1,0 +1,176 @@
+---
+title: "Plan and replay a review study"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Plan and replay a review study}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+How many tasks should we have people review? How should we adjust the
+estimate if we deliberately review a larger fraction of one sector?
+We will answer those questions with two separate synthetic examples.
+Everything runs offline. Install the optional survey package to run the
+finite-population estimate.
+
+```{r setup, message=FALSE}
+library(foundryR)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+has_survey <- requireNamespace("survey", quietly = TRUE)
+```
+
+## Set a target before buying labels
+
+A pilot contains 2,400 tasks with five model ratings each and 250 randomly
+selected human judgments. Imagine planning a fresh simple random review of
+a new population of 100,000 tasks. We want the half-width of a 95% interval
+to be at most two percentage points. Assume reviews cost two dollars each.
+Scoring a unit across all replicates costs one cent in this example.
+
+```{r plan}
+pilot <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
+budget <- foundry_plan(pilot$ann, pilot$human, population = 100000, margin = .02,
+                       accuracy = c(.75, .90, .95), effect = .03,
+                       review_cost = 2, annotation_cost = .01)
+budget[c("scenario", "accuracy", "reviews", "half_width", "power", "total_usd")]
+budget$diagnostic
+```
+
+The first row uses variation in human responses. The second uses variation
+in the human response minus the fixed model prediction. Compare total
+costs, including scoring every task when using predictions. If model errors
+vary more than human responses, correction can require more reviews.
+Missing prices leave costs unknown.
+
+The planner chooses the smallest sample of at least two for which
+$z s \sqrt{1/n - 1/N}$ reaches the target half-width. Here $N$ is the
+population size and $s$ is the pilot standard deviation. The power column
+projects the chance of rejecting a specified null mean when the truth is
+three points away, using a two-sided normal test with the projected standard
+error. The sample size targets precision. Power is a separate check.
+
+For hard binary predictions the squared error is one exactly when a
+prediction is wrong. With assumed accuracy $a$, the finite population
+residual variance is at most $N(1-a)/(N-1)$. The last rows use this bound.
+Treat the pilot as a guide. Hold out fresh reviews for the final estimate.
+Check rare outcomes and shifts in the population. If the pilot contains
+no errors, the empirical difference row leaves the sample size unknown.
+
+## Give a small sector enough reviews
+
+Now take a separate fixed list of 120 tasks. We care about the share for
+which a reviewer would say a text-only AI can help. Assign 90 tasks to
+the office sector and 30 to the field sector. We want 20 reviews in the
+smaller sector. This choice is independent of the previous simple random
+planning example.
+
+```{r draw}
+demo <- readRDS(system.file("extdata", "comparison.rds", package = "foundryR"))
+tasks <- demo$tasks
+tasks$sector <- rep(c("office", "field"), c(90, 30))
+design <- foundry_gold_design(tasks, n = 60, strata = sector, seed = 14,
+                              allocation = c(office = 40, field = 20))
+weights <- foundry_review_weights(design)
+unique(weights[c("stratum", "population", "selected", "probability", "weight")])
+stopifnot(isTRUE(all.equal(sum(weights$weight), nrow(tasks))))
+```
+
+Each reviewed field task represents 1.5 tasks. Each reviewed office task
+represents 2.25. Save the design privately. Omit `allocation` for
+proportional sampling. Older stratified designs lack per-ID membership.
+Recreate those draws using the original data order and seed and verify
+the selected IDs before using weights.
+
+## Check coverage and accuracy by sector
+
+To simulate a completed review, use the known task prefix. For real data
+use [blinded review sheets](review-and-compare.html) and keep the original
+design. The population table provides the group for every unit. Matching
+uses the ID, so a different table order is fine.
+
+```{r groups}
+human <- design$sample
+human$help <- startsWith(human$text, "Summarize")
+rel <- foundry_reliability(demo$a, human, group_by = sector, data = tasks,
+                           boot = 250, seed = 14)
+rel$summary[c("group", "units", "resolution", "review_coverage",
+              "comparison_coverage", "excluded", "diagnostic")]
+rel$summary[c("group", "alpha", "lower", "upper", "accuracy", "kappa")]
+rel$per_class
+rel$confusion
+```
+
+Resolution counts unique modal answers. Review coverage counts observed
+human answers. Comparison coverage counts tasks with both, always dividing
+by all tasks in the group. A group with no comparisons has undefined
+accuracy. Fewer than 30 comparisons triggers a caution. The intervals
+describe repeatability across model ratings and resample whole tasks within
+each sector. Accuracy describes the resolved reviews without weighting.
+
+## Correct the full list's mean
+
+```{r estimate, eval=has_survey}
+fit <- foundry_estimate(demo$a, human, method = "difference")
+fit[c("model_mean", "human_mean", "estimate", "std.error", "conf.low", "conf.high")]
+fit$diagnostic
+```
+
+The target here is the mean over these exact 120 tasks, conditional on the
+recorded model predictions. We add the weighted mean of human minus model
+responses to the prediction mean for all 120. Verify the correction directly.
+
+```{r verify, eval=has_survey}
+votes <- foundry_consensus(demo$a)
+pred <- votes$help[match(human$id, votes$id)]
+w <- weights$weight[match(human$id, weights$id)]
+corrected <- mean(votes$help) + weighted.mean(human$help - pred, w)
+stopifnot(isTRUE(all.equal(corrected, fit$estimate)))
+c(corrected = corrected, simulation_truth = mean(startsWith(tasks$text, "Summarize")))
+```
+
+The variance sums each stratum's squared population share times its
+sample residual variance times $(1/n_h - 1/N_h)$. A fully reviewed
+stratum contributes zero. Each remaining stratum needs at least two
+reviews, and reliable normal intervals can need many more. A full census
+has zero sampling error. A sample with no observed residual variation
+cannot support a useful interval here. Check missing ratings and resolve
+ties without selecting cases based on the outcome.
+
+This method assumes sampling without replacement independently within
+strata. It does not account for cluster sampling or systematic changes in
+reviewer behavior. For a simple random sample and a target beyond the
+fixed list, see [PPI and PPI++](corrected-inference.html).
+
+## Replay the analysis offline
+
+Attach the plan with its original pilot so both calculations can be
+checked independently. Validation replays the supplied analyses from
+stored ratings. It sends no requests to the deployment.
+
+```{r export, eval=has_survey}
+study <- foundry_study(demo$book, demo$a, design, human,
+                       estimate = fit, reliability = rel, plan = budget,
+                       pilot = list(annotations = pilot$ann, human = pilot$human))
+stopifnot(foundry_validate_study(study))
+folder <- tempfile("aggregate-")
+basename(foundry_export_study(study, folder))
+private_file <- tempfile(fileext = ".rds")
+saveRDS(study, private_file)
+stopifnot(foundry_validate_study(readRDS(private_file)))
+```
+
+Use persistent, access-controlled paths in a real study. The default export
+contains methods, a versioned manifest, aggregate tables and an R script.
+Review small groups for disclosure risks. Keep the private file separate.
+For an entirely private directory, `include_private = TRUE` also writes
+`study.rds`. Export always requires a new directory.
+
+Run the following from the export directory with the recorded package
+versions and a trusted private file. The script checks the study checksum,
+repeats the analysis and compares the exported tables. Aggregate files alone
+cannot reproduce the analysis. Only run scripts and load R objects from a
+trusted source.
+
+```sh
+Rscript reproduce.R /path/to/trusted-study.rds
+```

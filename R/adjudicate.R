@@ -97,6 +97,8 @@ foundry_adjudicate <- function(..., decisions = NULL) {
     names(df)[1] <- id
     pending[[field]] <- df
   }
-  list(agreement = dplyr::bind_rows(metrics), disagreements = dplyr::bind_rows(disputes),
-       unresolved = dplyr::bind_rows(pending), human = out)
+  out <- list(agreement = dplyr::bind_rows(metrics), disagreements = dplyr::bind_rows(disputes),
+              unresolved = dplyr::bind_rows(pending), human = out)
+  attr(out, "decisions") <- decisions
+  out
 }
