@@ -214,5 +214,40 @@ alpha resampling and leaves the design interval available.
 These weighted ratios describe resolved cases. Inspect `compared`,
 `missing_reviews`, `excluded` and `unresolved`. Missing reviews can bias
 results and suppress affected intervals. Design weights alone cannot
-repair nonresponse or clustered sampling. Hold out independent reviews
+repair nonresponse. Hold out independent reviews
 if these comparisons inform deployment selection.
+
+## Estimate a slope from a stratified draw
+
+Suppose a task's sector is the predictor of interest. The sample above
+oversampled field tasks. To target the linear projection for all 120 tasks,
+use the full list of predictors. The difference method starts from the
+regression of predictions on those predictors. Each reviewed prediction
+error contributes to the correction in proportion to its sampling weight
+and its row in the population model matrix.
+
+```{r finite-regression, eval=has_survey}
+tasks$office <- as.integer(tasks$sector == "office")
+fit <- foundry_regress(demo$a, h, tasks, help ~ office,
+                        design = draw, method = "difference")
+generics::tidy(fit)
+fit$covariance
+means <- foundry_estimate(demo$a, h, method = "difference",
+                          group_by = sector, data = tasks)
+contrast <- foundry_contrast(means, "office", "field")
+stopifnot(abs(coef(fit)[2] - contrast$estimate) < 1e-10,
+          abs(fit$covariance[2, 2] - contrast$std.error^2) < 1e-10)
+```
+
+For one binary predictor the slope is the difference of two group
+means. Both calculations use the same sampling covariance. With several
+predictors this becomes an adjusted association. The human-only reference
+uses the known population predictor matrix and weighted human outcomes.
+Both the model and the covariates should be fixed before sampling.
+
+With the simulated rare outcome above, 7 of 200 draws had constant labels
+and 20 more yielded undefined coefficients or uncertainty. Of the 173
+available intervals, 160 covered the generating slope. Inspect counts
+before fitting and record how often an analysis fails. The script
+`maintainer/simulation-1.7.R` repeats the experiment and independently
+checks the fixed-frame slope and sampling variance on every usable draw.

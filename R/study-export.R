@@ -76,11 +76,19 @@ study_tables <- function(x) {
   }
   record <- x$design$record
   result <- list(design = data.frame(stratum = seq_len(nrow(record)), population = record$population,
-                                     selected = record$selected, probability = record$selected / record$population))
+                                     selected = record$selected, probability = sampling_counts(record)$probability))
+  if (!is.null(record[["clusters"]])) {
+    result$design$clusters <- record$clusters
+    result$design$drawn <- record$drawn
+  }
   if (inherits(x$estimate, "foundry_regression")) {
     tab <- x$estimate$coefficients
     cols <- c("estimate", "std.error", "conf.low", "conf.high", "human_only", "model_only")
     result$coefficients <- data.frame(term = seq_len(nrow(tab)), numeric_table(tab, cols))
+    v <- x$estimate$covariance
+    if (!is.null(v)) {
+      result$covariance <- data.frame(first = as.vector(row(v)), second = as.vector(col(v)), value = as.vector(v))
+    }
   } else if (inherits(x$estimate, "foundry_domains")) {
     cols <- c("units", "reviewed", "model_mean", "estimate", "std.error", "conf.low", "conf.high")
     k <- seq_len(nrow(x$estimate))
@@ -147,12 +155,19 @@ study_methods <- function(x) {
   c("# Measurement study", "",
     sprintf("We sampled %d of %d units by %s sampling without replacement.",
             sum(r$selected), sum(r$population), r$method[1]),
+    if (!is.null(r[["clusters"]])) {
+      sprintf("We reviewed every row in %d of %d clusters.", sum(r$drawn), sum(r$clusters))
+    },
     if (!is.null(x$adjudication)) {
       sprintf("After adjudication, %d review cells remained unresolved.", nrow(x$adjudication$unresolved))
     },
     if (!is.null(fit)) {
       if (inherits(fit, "foundry_regression")) {
-        sprintf("We fitted a corrected linear regression with %s using a simple random review.", fit$method)
+        if (fit$method == "difference") {
+          "We corrected the fixed population regression using design-weighted residual totals."
+        } else {
+          sprintf("We fitted a corrected linear regression with %s using a simple random review.", fit$method)
+        }
       } else if (fit$method[1] == "difference") {
         paste("We added the design-weighted mean review residual to the fixed population prediction mean.",
               "Standard errors include finite population corrections.")

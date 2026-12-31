@@ -2,10 +2,16 @@ review_survey <- function(record, ids, units) {
   frame <- review_weights(record, ids)
   check_review_variance(record, units)
   design <- if (nrow(frame) < units) {
-    survey::svydesign(ids = ~1, strata = ~stratum, weights = ~weight,
-                      fpc = ~population, data = as.data.frame(frame))
+    if ("psu" %in% names(frame)) {
+      survey::svydesign(ids = ~psu, strata = ~stratum, weights = ~weight,
+                        fpc = ~clusters, data = as.data.frame(frame))
+    } else {
+      survey::svydesign(ids = ~1, strata = ~stratum, weights = ~weight,
+                        fpc = ~population, data = as.data.frame(frame))
+    }
   }
-  list(design = design, weights = frame$weight)
+  list(design = design, weights = frame$weight, psu = frame[["psu"]] %||% seq_along(ids),
+       df = cluster_df(record))
 }
 
 
@@ -34,10 +40,11 @@ domain_estimate <- function(dat, info, reviewed, conf, frame, key) {
   corrected <- model + colSums(scores * sampling$weights)
   corrected[n == 0] <- NA_real_
   error <- sqrt(pmax(0, diag(covariance)))
-  sparse <- !census & (n < 2 | error <= 0)
+  independent <- apply(membership, 2, function(rows) length(unique(sampling$psu[rows])))
+  sparse <- !census & (independent < 2 | error <= 0)
   error[sparse] <- NA_real_
   covariance[sparse, ] <- covariance[, sparse] <- NA_real_
-  width <- stats::qnorm((1 - conf) / 2, lower.tail = FALSE) * error
+  width <- review_critical(conf, sampling$df) * error
   diagnostic <- rep(NA_character_, length(n))
   diagnostic[n < 30] <- "Fewer than 30 reviews."
   diagnostic[sparse] <- "Insufficient reviews or residual variation for an interval."
@@ -67,7 +74,7 @@ domain_hash <- function(x) {
 
 #' Compare two corrected group means from the same sample
 #'
-#' Subtract the second estimate from the first. The pointwise normal
+#' Subtract the second estimate from the first. The pointwise design
 #' interval uses both sampling variances and their covariance. A missing
 #' interval indicates inadequate reviews or variation. The comparison
 #' describes a fixed population and has no causal interpretation.
@@ -100,7 +107,7 @@ foundry_contrast <- function(estimates, first, second, conf = estimates$conf[1])
   v <- covariance[i, i]
   se <- sqrt(max(0, sum(diag(v)) - 2 * v[1, 2]))
   if (isTRUE(se == 0) && !all(estimates$reviewed[i] == estimates$units[i])) se <- NA_real_
-  width <- stats::qnorm((1 - conf) / 2, lower.tail = FALSE) * se
+  width <- review_critical(conf, cluster_df(attr(estimates, "foundry_ipd")$gold)) * se
   tibble::tibble(first = first, second = second, estimate = delta, std.error = se,
                  conf.low = delta - width, conf.high = delta + width, conf = conf)
 }

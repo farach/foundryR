@@ -11,7 +11,8 @@ foundry_review_weights(design)
 }
 \value{
 A tibble with the sampled ID, stratum, population and sample
-counts, inclusion probability and inverse probability weight.
+counts, inclusion probability and inverse probability weight. Cluster
+designs also return the private cluster ID (\code{psu}) and cluster counts.
 }
 \description{
 Uses the realized stratum sizes before nonresponse. Keep these data

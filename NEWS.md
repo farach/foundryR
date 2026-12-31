@@ -1,3 +1,11 @@
+# foundryR 1.7.0
+
+- External ipd regression records now require matching additive terms, coefficients and intervals. Use `foundry_regress()` for transformations, factors and interactions. Saved records receive additional consistency checks.
+- `foundry_diagnose()` reports incomplete reviews, rare outcomes, independent sampling units and the effect of unequal weights, overall and by group.
+- `foundry_regress(method = "difference")` estimates linear associations for a known population under simple random, stratified and one-stage cluster sampling. It returns a joint design covariance matrix.
+- `foundry_gold_design(cluster = ...)` selects whole clusters. Difference estimates, contrasts, weighted validation and paired comparisons account for the sampling design. Provenance 1.4 and private study replay support these analyses.
+- `foundry_nonresponse()` separates absent returns from missing labels and reports sensitivity ranges and optional adjustment within response cells. See the study design and group analysis guides for offline examples.
+
 # foundryR 1.6.0
 
 - `foundry_regress()` fits corrected linear regressions with ipd on recorded simple random reviews. Compare human-only, model-only and corrected coefficients. The private study retains covariates for replay. Provenance 1.3 includes a covariate fingerprint and confidence level.

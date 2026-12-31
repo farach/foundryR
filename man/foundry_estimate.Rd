@@ -74,12 +74,15 @@ selection for disagreement or systematic reviewer error. For proportions,
 results are left on their original scale even if outside zero to one.
 
 For \code{method = "difference"} the target is the mean in the
-annotated finite population. Add its fixed prediction mean to the
-review-weighted mean of Y minus f. The optional survey package
-estimates standard errors under stratified or simple random sampling
+annotated finite population. Add the design-weighted total of Y minus f
+divided by population size to the fixed prediction mean. The optional
+survey package estimates standard errors under simple random,
+stratified or one-stage cluster sampling
 without replacement, with finite population corrections. The interval
-uses a normal critical value. Each non-census stratum needs at least
-two reviews. Use a prespecified predictor independent of the review
+uses a normal critical value, or a t critical value for clusters
+with degrees of freedom equal to sampled clusters minus strata,
+counting only non-census strata. Each non-census stratum needs at least
+two reviews (two clusters for cluster samples). Use a predictor fixed before
 selection. Only a full census warrants a zero-width interval.
 See \code{\link[=foundry_review_weights]{foundry_review_weights()}} and \code{\link[=foundry_plan]{foundry_plan()}}.
 }

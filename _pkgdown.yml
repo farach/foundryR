@@ -109,6 +109,8 @@ reference:
       - foundry_study
       - foundry_export_study
       - foundry_regress
+      - foundry_diagnose
+      - foundry_nonresponse
       - foundry_contrast
       - foundry_estimate
       - foundry_to_ipd

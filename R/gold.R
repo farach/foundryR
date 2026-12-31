@@ -10,7 +10,14 @@
 #'   When omitted, a single conventional ID (id, unit, key or a name ending
 #'   in _id) and text (text, task, comment or note) are detected. Specify both
 #'   explicitly for export and import when names are ambiguous.
-#' @param n Number of rows to sample without replacement. Omit when supplying a plan.
+#' @param n Number of rows (or whole clusters with `cluster`) to sample
+#'   without replacement. Omit when supplying a plan.
+#' @param cluster Optional bare or quoted ID for a one-stage cluster sample.
+#'   Each cluster must belong to one stratum. Supply an explicit row ID if
+#'   ambiguous. Both `n` and `allocation` count clusters. All rows in drawn
+#'   clusters enter the review. The record counts rows in `population`,
+#'   `selected` and `n`, and clusters in `clusters` and `drawn`. Row-based
+#'   allocation plans cannot be used with this design.
 #' @param plan Optional intact stratified [foundry_plan()] result. Supply
 #'   the same population IDs and stratum assignments. Use the original
 #'   row order and seed to reproduce a draw.
@@ -27,10 +34,12 @@
 #' review <- foundry_gold_design(tasks, 4, strata = group, seed = 42)
 #' review$record
 foundry_gold_design <- function(data, n = NULL, strata = NULL, seed = NULL, id = NULL, text = NULL,
-                                allocation = NULL, plan = NULL) {
+                                allocation = NULL, plan = NULL, cluster = NULL) {
   id_expr <- rlang::enexpr(id)
   text_expr <- rlang::enexpr(text)
   column <- rlang::enexpr(strata)
+  psu <- rlang::enexpr(cluster)
+  if (!is.null(psu) && !is.null(plan)) cli::cli_abort("A row allocation plan cannot sample clusters.")
   if (!is.null(plan)) {
     if (!is.null(n) || !is.null(column) || !is.null(allocation)) {
       cli::cli_abort("A plan supplies n, strata and allocation. Omit those arguments.")
@@ -62,10 +71,26 @@ foundry_gold_design <- function(data, n = NULL, strata = NULL, seed = NULL, id =
   }
   seed <- measurement_seed(seed)
   membership <- match(values, unique(values))
-  groups <- unname(split(seq_len(nrow(data)), membership))
+  pool <- seq_len(nrow(data))
+  if (!is.null(psu)) {
+    psu <- rlang::as_name(psu)
+    clusters <- data[[psu]]
+    if (is.null(clusters) || !is.atomic(clusters) || !is.null(dim(clusters)) ||
+          anyNA(clusters) || any(!nzchar(trimws(as.character(clusters)))) ||
+          anyDuplicated(as.character(unique(clusters)))) {
+      cli::cli_abort("Use distinct nonmissing cluster identifiers.")
+    }
+    clusters <- as.character(clusters)
+    pool <- which(!duplicated(clusters))
+    if (any(membership != membership[match(clusters, clusters)])) {
+      cli::cli_abort("Each cluster must belong to one stratum.")
+    }
+    if (n > length(pool)) cli::cli_abort("Requested more clusters than available.")
+  }
+  groups <- unname(split(pool, membership[pool]))
   strata_names <- as.character(unique(values))
   if (anyDuplicated(strata_names)) cli::cli_abort("Stratum labels must be distinct as text.")
-  quota <- lengths(groups) * as.double(n) / nrow(data)
+  quota <- lengths(groups) * as.double(n) / length(pool)
   size <- floor(quota)
   extra <- order(quota - size, decreasing = TRUE)[seq_len(n - sum(size))]
   size[extra] <- size[extra] + 1L
@@ -87,6 +112,16 @@ foundry_gold_design <- function(data, n = NULL, strata = NULL, seed = NULL, id =
   record <- tibble::tibble(method = method, n = n, strata = field, seed = seed,
                            stratum = as.character(unique(values)), population = lengths(groups),
                            selected = as.integer(size), created = foundry_utc_now())
+  if (!is.null(psu)) {
+    index <- which(clusters %in% clusters[index])
+    record$method <- if (is.null(column)) "cluster" else "stratified cluster"
+    record$cluster <- psu
+    record$clusters <- record$population
+    record$drawn <- record$selected
+    record$population <- tabulate(membership, nrow(record))
+    record$selected <- tabulate(membership[index], nrow(record))
+    record$n <- length(index)
+  }
   selected <- tibble::as_tibble(data)[sort(index), , drop = FALSE]
   selected$.gold <- TRUE
   record <- review_record(
@@ -97,10 +132,17 @@ foundry_gold_design <- function(data, n = NULL, strata = NULL, seed = NULL, id =
   if (!is.null(allocation) && is.null(record[["id_col"]])) {
     cli::cli_abort("Supply an explicit {.arg id} with a custom review allocation.")
   }
-  if (!is.null(column) && !is.null(record[["id_col"]])) {
+  if (!is.null(psu)) {
+    if (is.null(record[["id_col"]]) || identical(record$id_col[1], psu)) {
+      cli::cli_abort("Specify a row ID distinct from the cluster identifier.")
+    }
+    attr(record, "psu") <- stats::setNames(clusters[index], as.character(selected[[record$id_col[1]]]))
+    record$frame_sha256 <- review_hash(data[[record$id_col[1]]], paste(membership, clusters))
+  }
+  if ((!is.null(column) || !is.null(psu)) && !is.null(record[["id_col"]])) {
     ids <- selected[[record$id_col[1]]]
     group <- stats::setNames(membership[sort(index)], as.character(ids))
-    record$probability <- record$selected / record$population
+    record$probability <- sampling_counts(record)$probability
     record$membership_sha256 <- membership_hash(record, group)
     attr(record, "membership") <- group
   }

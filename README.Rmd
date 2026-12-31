@@ -228,6 +228,46 @@ and a replay script. Check small cells before sharing. Run
 `vignette("study-design", package = "foundryR")` for the sampling weights,
 assumptions and instructions for offline replay.
 
+## What if reviews come from a few employers?
+
+Suppose the 120 tasks come from 30 employers. Some employers contribute
+two tasks and others six. We draw 15 employers and review all their tasks.
+Here `n` counts employers. The regression describes tasks across the full
+list. The optional survey package accounts for the employer-level draw.
+
+```{r employers}
+jobs <- demo$tasks
+jobs$employer <- rep(1:30, rep(c(2, 6), 15))
+jobs$sector <- rep(c("A", "B"), c(80, 40))
+jobs$office <- rep(0:1, 60)
+sampled <- foundry_gold_design(jobs, 15, strata = sector, cluster = employer,
+                               allocation = c(A = 9, B = 6), seed = 23)
+returned <- sampled$sample
+returned$help <- startsWith(returned$text, "Summarize")
+foundry_diagnose(sampled, returned, "help", group_by = sector, data = jobs)
+```
+
+```{r employer-fit, eval = requireNamespace("survey", quietly = TRUE)}
+fit <- foundry_regress(demo$a, returned, jobs, help ~ office,
+                        method = "difference", design = sampled)
+generics::tidy(fit)
+```
+
+With only 15 employers, treat the approximate interval cautiously. If one
+review never arrives and another lacks a label, check how much those
+outcomes could change the weighted sample mean.
+
+```{r employer-response}
+partial <- returned[-1, ]
+partial$help[1] <- NA
+response <- foundry_nonresponse(sampled, partial, "help", adjust_by = "sector")
+response$summary
+```
+
+The lower and upper values assign both missing outcomes zero or one.
+The adjusted mean assumes respondents represent missing reviews within
+each sector. These descriptive results omit sampling uncertainty.
+
 ## Correct a model-based estimate with human review
 
 A model can agree with itself and still label too many tasks positive. How much does that change the estimate? The package includes an offline simulation of 2,400 tasks, five ratings per task and a random review sample of 250. The simulation lets us check the answer against the full set of known outcomes.

@@ -20,7 +20,8 @@
 #'   are missing. With `weighted = FALSE`, paired intervals require
 #'   independent simple random reviews and variation in paired differences.
 #'   With `weighted = TRUE`, paired accuracy uses a design-weighted mean
-#'   difference and linearized normal interval on jointly resolved cases.
+#'   difference and linearized interval on jointly resolved cases. Cluster
+#'   designs use a t critical value as in [foundry_estimate()].
 #'   Bootstrap settings still apply to alpha. Costs cover the full frame.
 #' @export
 #' @examples

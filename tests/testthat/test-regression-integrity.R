@@ -57,6 +57,12 @@ test_that("external regression records agree with the fitted design and coeffici
   changed <- p
   changed$estimate$coefficients$estimate[2] <- good@coefficients[2]
   expect_error(foundry_validate_provenance(changed), "coefficient")
+  changed <- p
+  changed$estimate$coefficients$std.error[2] <- 10
+  expect_error(foundry_validate_provenance(changed), "coefficient")
+  path <- withr::local_tempfile()
   p$estimate$formula <- "Y - f ~ office * log(hours)"
+  json <- write_provenance(p, path)
+  expect_error(foundry_validate_provenance(json[1]), "formula")
   expect_error(foundry_validate_provenance(p), "formula")
 })

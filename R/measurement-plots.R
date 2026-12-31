@@ -116,7 +116,8 @@ plot.foundry_estimate <- function(x, ...) {
   labels <- c("Corrected", "Human only", "Model only")
   data <- data.frame(source = factor(labels, levels = labels),
                      value = c(x$estimate, x$human_mean, x$model_mean))
-  margin <- stats::qnorm((1 - x$conf) / 2, lower.tail = FALSE) * c(x$human_se, x$model_se)
+  df <- cluster_df(attr(x, "foundry_ipd")$gold)
+  margin <- review_critical(x$conf, df) * c(x$human_se, x$model_se)
   data$low <- c(x$conf.low, data$value[2:3] - margin)
   data$high <- c(x$conf.high, data$value[2:3] + margin)
   finite <- identical(x$method, "difference")

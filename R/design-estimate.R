@@ -1,9 +1,29 @@
+review_critical <- function(conf, df = Inf) {
+  stats::qt((1 - conf) / 2, df = df, lower.tail = FALSE)
+}
+
+
+cluster_df <- function(record) {
+  if (is.null(record[["clusters"]])) return(Inf)
+  df <- sum((record$drawn - 1)[record$drawn < record$clusters])
+  if (df > 0) df else Inf
+}
+
+
+sampling_counts <- function(record) {
+  size <- record[["clusters"]] %||% record$population
+  drawn <- record[["drawn"]] %||% record$selected
+  list(size = size, drawn = drawn, probability = drawn / size)
+}
+
+
 check_review_variance <- function(record, units) {
   if (sum(record$population) != units || any(record$selected == 0)) {
     cli::cli_abort("Every population stratum needs reviews. Check population sizes and allocation.")
   }
-  if (any(record$selected < 2 & record$selected < record$population)) {
-    cli::cli_abort("Each non-census stratum needs at least two reviews.")
+  counts <- sampling_counts(record)
+  if (any(counts$drawn < 2 & counts$drawn < counts$size)) {
+    cli::cli_abort("Each non-census stratum needs at least two reviews or two sampled clusters.")
   }
   if (!requireNamespace("survey", quietly = TRUE)) {
     cli::cli_abort("Install the optional {.pkg survey} package for finite-population estimates.")
@@ -12,8 +32,12 @@ check_review_variance <- function(record, units) {
 
 
 membership_hash <- function(record, group) {
-  digest::digest(list(record$method, record$stratum, record$population, record$selected,
-                      record$probability, group), algo = "sha256", serializeVersion = 2L)
+  key <- list(record$method, record$stratum, record$population, record$selected, record$probability, group)
+  if (!is.null(record[["cluster"]])) {
+    key <- c(key, list(record$cluster, record$clusters, record$drawn,
+                       record$frame_sha256, attr(record, "psu")))
+  }
+  digest::digest(key, algo = "sha256", serializeVersion = 2L)
 }
 
 
@@ -24,7 +48,8 @@ membership_hash <- function(record, group) {
 #' before 1.5.0, repeat the draw with the original row order and seed.
 #' @param design A [foundry_gold_design()] result with an ID column.
 #' @return A tibble with the sampled ID, stratum, population and sample
-#'   counts, inclusion probability and inverse probability weight.
+#'   counts, inclusion probability and inverse probability weight. Cluster
+#'   designs also return the private cluster ID (`psu`) and cluster counts.
 #' @export
 #' @examples
 #' tasks <- data.frame(id = 1:12, sector = rep(c("A", "B"), c(8, 4)))
@@ -61,30 +86,36 @@ review_weights <- function(record, ids) {
         any(record$population < record$selected) || any(record$population < 1)) {
     cli::cli_abort("Invalid allocation for the reviewed IDs.")
   }
-  probability <- record$selected[k] / record$population[k]
-  tibble::tibble(stratum = record$stratum[k], population = record$population[k],
-                 selected = record$selected[k], probability = probability, weight = 1 / probability)
+  counts <- sampling_counts(record)
+  probability <- counts$probability[k]
+  out <- tibble::tibble(stratum = record$stratum[k], population = record$population[k],
+                        selected = record$selected[k], probability = probability, weight = 1 / probability)
+  if (!is.null(record[["cluster"]])) {
+    out$psu <- unname(attr(record, "psu")[as.character(ids)])
+    out$clusters <- counts$size[k]
+    out$drawn <- counts$drawn[k]
+  }
+  out
 }
 
 
 difference_estimate <- function(dat, info, reviewed, conf) {
   record <- info$gold
-  frame <- review_weights(record, dat[[info$id_col]][reviewed])
-  check_review_variance(record, nrow(dat))
-  frame$truth <- dat$Y[reviewed]
-  frame$residual <- frame$truth - dat$f[reviewed]
+  sampling <- review_survey(record, dat[[info$id_col]][reviewed], nrow(dat))
+  truth <- dat$Y[reviewed]
   census <- all(reviewed)
   # A fully enumerated frame has neither sampling error nor a variance to fit.
   if (census) {
-    human <- estimate <- mean(frame$truth)
+    human <- estimate <- mean(truth)
     se <- human_se <- 0
   } else {
-    design <- survey::svydesign(ids = ~1, strata = ~stratum, weights = ~weight,
-                                fpc = ~population, data = as.data.frame(frame))
-    fit <- survey::svymean(~truth + residual, design)
-    human <- unname(stats::coef(fit)[1])
-    estimate <- mean(dat$f) + unname(stats::coef(fit)[2])
-    errors <- as.numeric(survey::SE(fit))
+    # With unequal cluster sizes the sum of weights is random. Divide by
+    # the known frame size, including for the human-only reference.
+    scores <- cbind(truth, truth - dat$f[reviewed]) / nrow(dat)
+    totals <- colSums(scores * sampling$weights)
+    human <- unname(totals[1])
+    estimate <- mean(dat$f) + unname(totals[2])
+    errors <- sqrt(diag(review_covariance(sampling, scores)))
     human_se <- errors[1]
     se <- errors[2]
     if (!is.finite(se) || se <= 0) {
@@ -93,14 +124,14 @@ difference_estimate <- function(dat, info, reviewed, conf) {
   }
   notes <- c(
     if (census) "Full census. No sampling uncertainty.",
-    if (any(record$selected < 30 & record$selected < record$population)) "Small non-census stratum.",
-    if (!census && info$binary && min(sum(frame$truth == 0), sum(frame$truth == 1)) < 10) {
+    if (any(sampling_counts(record)$drawn < 30 & record$selected < record$population)) "Small non-census stratum.",
+    if (!census && info$binary && min(sum(truth == 0), sum(truth == 1)) < 10) {
       "Fewer than ten reviews in one class."
     },
     if (info$n_incomplete) "Predictions include units with missing ratings.",
     if (!census && human_se == 0) "No estimated sampling variance in the human-only mean."
   )
-  width <- stats::qnorm((1 - conf) / 2, lower.tail = FALSE) * se
+  width <- review_critical(conf, sampling$df) * se
   out <- tibble::tibble(
     outcome = info$outcome, method = "difference", estimate = estimate,
     std.error = se, conf.low = estimate - width, conf.high = estimate + width,

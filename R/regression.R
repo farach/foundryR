@@ -1,11 +1,22 @@
-#' Fit a corrected linear regression using a random review
+#' Fit a corrected linear regression using a probability sample
 #'
 #' Estimate associations, including linear probability models for binary
 #' outcomes. The optional ipd package fits OLS with a fixed (PPI) or learned
 #' (PPI++) prediction weight. Use an independent simple random review and
-#' a predictor fixed before review. Clustering and selection are unsupported.
-#' Each partition must have full rank and more rows than coefficients.
-#' The corrected intervals are pointwise normal approximations.
+#' a predictor fixed before review for these methods. Each PPI partition
+#' must have full rank and more rows than coefficients.
+#' PPI intervals are pointwise normal approximations.
+#'
+#' For `method = "difference"`, target the OLS projection of the human
+#' outcomes on the whole fixed frame. Add the estimated total of the
+#' rows of \eqn{X (X'X)^{-1}} multiplied by the reviewed prediction errors
+#' to the model-only coefficients. The optional survey package computes
+#' their joint design covariance under simple, stratified or one-stage
+#' cluster sampling without replacement. The full frame must have full
+#' rank. Human-only coefficients use the same known population matrix.
+#' Cluster intervals use a t critical value with the number of drawn
+#' clusters minus one per stratum, excluding fully sampled strata.
+#' Other intervals use normal critical values.
 #'
 #' @inheritParams foundry_to_ipd
 #' @param data Population covariates with a unique row per annotation ID.
@@ -14,7 +25,10 @@
 #'   the right. Keep an intercept. Arithmetic, interactions, `I()`, `log()`,
 #'   `log1p()` and `sqrt()` are supported. Factors use treatment coding with
 #'   the first level as reference. Encode other transformations beforehand.
-#' @param method Estimate the prediction weight or fix it at one.
+#' @param method Estimate the prediction weight, fix it at one or use a
+#'   finite-population difference estimator.
+#' @param design Optional original [foundry_gold_design()] to verify against
+#'   the design retained on the human labels.
 #' @param conf Confidence level strictly between zero and one.
 #' @return A private `foundry_regression`. `generics::tidy()` and `summary()`
 #'   give corrected coefficients, standard errors, limits and unadjusted
@@ -32,9 +46,9 @@
 #'   generics::tidy(fit)
 #'   stats::confint(fit)
 #' }
-foundry_regress <- function(ann, human, data, formula, method = c("ppi_plusplus", "ppi"),
+foundry_regress <- function(ann, human, data, formula, method = c("ppi_plusplus", "ppi", "difference"),
                             collapse = c("majority", "mean", "unanimous"), positive = NULL,
-                            threshold = 0.8, conf = 0.95) {
+                            threshold = 0.8, conf = 0.95, design = NULL) {
   method <- match.arg(method)
   collapse <- match.arg(collapse)
   measurement_number(conf, "conf", 0, 1)
@@ -44,9 +58,16 @@ foundry_regress <- function(ann, human, data, formula, method = c("ppi_plusplus"
   }
   outcome <- as.character(formula[[2]])
   predictors <- all.vars(formula[[3]])
-  dat <- measurement_data(ann, human, outcome, collapse, positive, threshold)
+  finite <- method == "difference"
+  dat <- measurement_data(ann, human, outcome, collapse, positive, threshold, census = finite)
   info <- attr(dat, "foundry_ipd")
-  if (is.null(info$gold) || any(info$gold$method != "simple random")) {
+  if (!is.null(design)) {
+    foundry_review_weights(design)
+    if (is.null(info$gold) || !identical(design_hash(info$gold), design_hash(design$record))) {
+      cli::cli_abort("The supplied design differs from the human review sample.")
+    }
+  }
+  if (!finite && (is.null(info$gold) || any(info$gold$method != "simple random"))) {
     cli::cli_abort("Regression requires a recorded simple random review.")
   }
   if (any(!is.finite(dat$f)) || any(!is.finite(stats::na.omit(dat$Y)))) {
@@ -79,17 +100,72 @@ foundry_regress <- function(ann, human, data, formula, method = c("ppi_plusplus"
   x <- stats::model.matrix(rhs, stats::model.frame(rhs, data = data, na.action = stats::na.fail))
   labeled <- !is.na(dat$Y)
   observed <- dat$Y[labeled]
-  if (length(unique(observed)) < 2L) {
+  if (!finite && length(unique(observed)) < 2L) {
     cli::cli_abort("Human outcomes have no variation. Collect more reviews before regression.")
   }
   issues <- c(
     if (info$binary && min(sum(observed == 0), sum(observed == 1)) < 10) {
-      "Fewer than ten reviews in one class. Normal intervals can be unreliable."
+      "Fewer than ten reviews in one class. Approximate intervals can be unreliable."
     },
     if (sum(labeled) < 30) "Small review sample.",
     if (info$n_incomplete) "Predictions include incomplete ratings."
   )
   if (nrow(x) != nrow(dat) || any(!is.finite(x))) cli::cli_abort("Use finite covariates and transformations.")
+  if (finite) {
+    result <- difference_regression(dat, info, x, labeled)
+    info$survey_version <- as.character(utils::packageVersion("survey"))
+    issues <- c(issues, result$diagnostic)
+  } else {
+    result <- ipd_regression(dat, x, labeled, method, conf)
+    info$ipd_version <- as.character(utils::packageVersion("ipd"))
+  }
+  b <- result$b
+  se <- result$se
+  width <- review_critical(conf, cluster_df(info$gold)) * se
+  tab <- tibble::tibble(
+    term = colnames(x), estimate = b, std.error = se, conf.low = b - width, conf.high = b + width,
+    human_only = result$human, model_only = unname(stats::lm.fit(x, dat$f)$coefficients)
+  )
+  info$covariate_sha256 <- digest::digest(list(data, x), algo = "sha256", serializeVersion = 2L)
+  out <- list(coefficients = tab, method = method, lambda = result$lambda, conf = conf, threshold = threshold,
+              collapse = collapse, outcome = outcome, formula = deparse1(formula), data = data,
+              n_labeled = sum(labeled), n_unlabeled = sum(!labeled),
+              diagnostic = if (length(issues)) paste(issues, collapse = " ") else NA_character_)
+  if (finite) out$covariance <- result$covariance
+  attr(out, "foundry_ipd") <- info
+  out$sha256 <- study_hash(out)
+  structure(out, class = "foundry_regression")
+}
+
+
+difference_regression <- function(dat, info, x, labeled) {
+  sampling <- review_survey(info$gold, dat[[info$id_col]][labeled], nrow(dat))
+  q <- qr(x)
+  if (q$rank != ncol(x)) cli::cli_abort("The population design matrix must have full rank.")
+  # The sampled columns of the left inverse are enough. Avoid an N by N
+  # projection, and avoid squaring the condition number via crossprod(X).
+  inverse <- backsolve(qr.R(q), t(qr.Q(q)[labeled, , drop = FALSE]))
+  basis <- t(inverse[order(q$pivot), , drop = FALSE])
+  scores <- basis * (dat$Y[labeled] - dat$f[labeled])
+  cov <- review_covariance(sampling, scores)
+  dimnames(cov) <- list(colnames(x), colnames(x))
+  se <- sqrt(pmax(0, diag(cov)))
+  b <- qr.coef(q, dat$f) + colSums(scores * sampling$weights)
+  if (any(!is.finite(c(b, cov))) || (!all(labeled) && any(se <= 0))) {
+    cli::cli_abort("Undefined coefficient or residual variance. Increase reviews or check predictors.")
+  }
+  counts <- sampling_counts(info$gold)
+  note <- if (all(labeled)) {
+    "Full census. No sampling uncertainty."
+  } else if (any(counts$drawn < 30 & counts$drawn < counts$size)) {
+    "Small non-census stratum. Approximate intervals can be unreliable."
+  }
+  list(b = unname(b), se = unname(se), lambda = 1, covariance = cov, diagnostic = note,
+       human = unname(colSums(basis * dat$Y[labeled] * sampling$weights)))
+}
+
+
+ipd_regression <- function(dat, x, labeled, method, conf) {
   for (rows in list(labeled, !labeled)) {
     if (sum(rows) <= ncol(x) || qr(x[rows, , drop = FALSE])$rank != ncol(x)) {
       cli::cli_abort("Need full rank and more rows than coefficients in both review partitions.")
@@ -112,21 +188,8 @@ foundry_regress <- function(ann, human, data, formula, method = c("ppi_plusplus"
         any(!is.finite(c(b, se, lambda))) || any(se <= 0)) {
     cli::cli_abort("Regression yielded undefined coefficients or uncertainty. Check variation and sample sizes.")
   }
-  width <- stats::qnorm((1 - conf) / 2, lower.tail = FALSE) * se
-  tab <- tibble::tibble(
-    term = colnames(x), estimate = b, std.error = se, conf.low = b - width, conf.high = b + width,
-    human_only = unname(stats::lm.fit(x[labeled, , drop = FALSE], dat$Y[labeled])$coefficients),
-    model_only = unname(stats::lm.fit(x, dat$f)$coefficients)
-  )
-  info$ipd_version <- as.character(utils::packageVersion("ipd"))
-  info$covariate_sha256 <- digest::digest(list(data, x), algo = "sha256", serializeVersion = 2L)
-  out <- list(coefficients = tab, method = method, lambda = lambda, conf = conf, threshold = threshold,
-              collapse = collapse, outcome = outcome, formula = deparse1(formula), data = data,
-              n_labeled = sum(labeled), n_unlabeled = sum(!labeled),
-              diagnostic = if (length(issues)) paste(issues, collapse = " ") else NA_character_)
-  attr(out, "foundry_ipd") <- info
-  out$sha256 <- study_hash(out)
-  structure(out, class = "foundry_regression")
+  list(b = b, se = se, lambda = lambda,
+       human = unname(stats::lm.fit(x[labeled, , drop = FALSE], dat$Y[labeled])$coefficients))
 }
 
 
@@ -171,7 +234,8 @@ confint.foundry_regression <- function(object, parm, level = object$conf, ...) {
   measurement_number(level, "level", 0, 1)
   if (level == 0 || level == 1) cli::cli_abort("Use a confidence level strictly between zero and one.")
   b <- stats::coef(object)
-  width <- stats::qnorm((1 - level) / 2, lower.tail = FALSE) * object$coefficients$std.error
+  df <- cluster_df(attr(object, "foundry_ipd")$gold)
+  width <- review_critical(level, df) * object$coefficients$std.error
   out <- cbind(lower = b - width, upper = b + width)
   if (missing(parm)) out else out[parm, , drop = FALSE]
 }

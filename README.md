@@ -268,6 +268,64 @@ tables and a replay script. Check small cells before sharing. Run
 `vignette("study-design", package = "foundryR")` for the sampling
 weights, assumptions and instructions for offline replay.
 
+## What if reviews come from a few employers?
+
+Suppose the 120 tasks come from 30 employers. Some employers contribute
+two tasks and others six. We draw 15 employers and review all their
+tasks. Here `n` counts employers. The regression describes tasks across
+the full list. The optional survey package accounts for the
+employer-level draw.
+
+``` r
+jobs <- demo$tasks
+jobs$employer <- rep(1:30, rep(c(2, 6), 15))
+jobs$sector <- rep(c("A", "B"), c(80, 40))
+jobs$office <- rep(0:1, 60)
+sampled <- foundry_gold_design(jobs, 15, strata = sector, cluster = employer,
+                               allocation = c(A = 9, B = 6), seed = 23)
+returned <- sampled$sample
+returned$help <- startsWith(returned$text, "Summarize")
+foundry_diagnose(sampled, returned, "help", group_by = sector, data = jobs)
+#> # A tibble: 3 × 10
+#>   group sampled completed missing events nonevents independent effective_n
+#>   <chr>   <int>     <int>   <int>  <int>     <int>       <int>       <dbl>
+#> 1 <NA>       50        50       0     21        29          15        49.0
+#> 2 A          26        26       0     10        16           9        26.0
+#> 3 B          24        24       0     11        13           6        24
+#> # ℹ 2 more variables: max_weight_ratio <dbl>, diagnostic <chr>
+```
+
+``` r
+fit <- foundry_regress(demo$a, returned, jobs, help ~ office,
+                        method = "difference", design = sampled)
+generics::tidy(fit)
+#> # A tibble: 2 × 7
+#>   term        estimate std.error conf.low conf.high human_only model_only
+#>   <chr>          <dbl>     <dbl>    <dbl>     <dbl>      <dbl>      <dbl>
+#> 1 (Intercept)   0.481     0.0651    0.341     0.622     0.352      0.417
+#> 2 office       -0.0352    0.0838   -0.216     0.146    -0.0278     0.0667
+```
+
+With only 15 employers, treat the approximate interval cautiously. If
+one review never arrives and another lacks a label, check how much those
+outcomes could change the weighted sample mean.
+
+``` r
+partial <- returned[-1, ]
+partial$help[1] <- NA
+response <- foundry_nonresponse(sampled, partial, "help", adjust_by = "sector")
+response$summary
+#> # A tibble: 1 × 11
+#>   sampled completed absent unresolved response_rate respondent_mean lower upper
+#>     <int>     <int>  <int>      <int>         <dbl>           <dbl> <dbl> <dbl>
+#> 1      50        48      1          1         0.955           0.387 0.369 0.415
+#> # ℹ 3 more variables: overlap <lgl>, adjusted_mean <dbl>, diagnostic <chr>
+```
+
+The lower and upper values assign both missing outcomes zero or one. The
+adjusted mean assumes respondents represent missing reviews within each
+sector. These descriptive results omit sampling uncertainty.
+
 ## Correct a model-based estimate with human review
 
 A model can agree with itself and still label too many tasks positive.

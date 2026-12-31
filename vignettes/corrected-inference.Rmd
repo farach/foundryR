@@ -195,6 +195,13 @@ stopifnot(identical(as.character(direct$term), names(coef(adjusted))),
 external <- foundry_provenance(ann, estimate = regression)
 ```
 
+External provenance checks that additive terms match the reported coefficients
+and that estimates agree with the fitted output and two-sided intervals.
+Use `foundry_regress()` for interactions, factors and transformations.
+For example, an external fit using `office * log(hours)` can report just
+the raw columns with ipd 0.4.1. A validated JSON record checks consistency.
+Replaying a private study verifies the fitted results against the inputs.
+
 In the ipd formula, `Y - f` identifies the human outcome and its prediction.
 ipd fits the adjustment internally. Separate intervals for two group means
 do not give an interval for their difference.
@@ -271,7 +278,7 @@ stopifnot(fixed$n_used == 2400, fixed$model_se == 0)
 ```
 
 See [Plan and replay a review study](study-design.html) to oversample
-small strata and check the weights. Neither approach handles clustered
-sampling here. With few reviews or a rare category, normal intervals can
+small strata, sample whole clusters and check the weights. Use the
+difference method for these designs. With few reviews or a rare category, normal intervals can
 perform poorly. A proportion or interval can extend beyond zero or one.
 The package leaves these values visible.

@@ -12,13 +12,15 @@ foundry_gold_design(
   id = NULL,
   text = NULL,
   allocation = NULL,
-  plan = NULL
+  plan = NULL,
+  cluster = NULL
 )
 }
 \arguments{
 \item{data}{Input data frame containing the original IDs and texts.}
 
-\item{n}{Number of rows to sample without replacement. Omit when supplying a plan.}
+\item{n}{Number of rows (or whole clusters with \code{cluster}) to sample
+without replacement. Omit when supplying a plan.}
 
 \item{strata}{Optional bare or quoted name of a non-missing stratum column.}
 
@@ -37,6 +39,13 @@ Use \code{\link[=foundry_review_weights]{foundry_review_weights()}} for the sele
 \item{plan}{Optional intact stratified \code{\link[=foundry_plan]{foundry_plan()}} result. Supply
 the same population IDs and stratum assignments. Use the original
 row order and seed to reproduce a draw.}
+
+\item{cluster}{Optional bare or quoted ID for a one-stage cluster sample.
+Each cluster must belong to one stratum. Supply an explicit row ID if
+ambiguous. Both \code{n} and \code{allocation} count clusters. All rows in drawn
+clusters enter the review. The record counts rows in \code{population},
+\code{selected} and \code{n}, and clusters in \code{clusters} and \code{drawn}. Row-based
+allocation plans cannot be used with this design.}
 }
 \value{
 A list containing \code{sample} with a \code{.gold} flag and a \code{record} tibble.

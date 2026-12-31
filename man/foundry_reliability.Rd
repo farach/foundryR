@@ -57,7 +57,8 @@ review. The default is descriptive. With weighting, accuracy, kappa
 and class rates describe reviewed cases with resolved predictions.
 Raw counts remain alongside estimated population totals. The optional
 survey package provides linearized ratio standard errors. Pointwise
-normal limits are omitted for missing reviews or insufficient variation
+limits use a t critical value for cluster samples and a normal critical
+value otherwise. They are omitted for missing reviews or insufficient variation
 outside a census. No adjustment is made for nonresponse. \code{npv} is
 negative predictive value. Alpha still describes all replicate ratings.}
 }

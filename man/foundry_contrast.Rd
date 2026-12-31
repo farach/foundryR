@@ -17,7 +17,7 @@ foundry_contrast(estimates, first, second, conf = estimates$conf[1])
 A one-row tibble with the contrast, standard error and limits.
 }
 \description{
-Subtract the second estimate from the first. The pointwise normal
+Subtract the second estimate from the first. The pointwise design
 interval uses both sampling variances and their covariance. A missing
 interval indicates inadequate reviews or variation. The comparison
 describes a fixed population and has no causal interpretation.

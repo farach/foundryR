@@ -104,6 +104,44 @@ proportional sampling. Older stratified designs lack per-ID membership.
 Recreate those draws using the original data order and seed and verify
 the selected IDs before using weights.
 
+## Separate missed reviews from missing labels
+
+Suppose two rows never come back and a third comes back blank. The
+original sample defines the denominator. Matching only on the returned
+IDs would hide the first two losses. Keep the original sheet and record
+the reason for each missing label separately.
+
+```{r partial-reviews}
+partial <- design$sample[-c(1, 41), ]
+partial$help <- startsWith(partial$text, "Summarize")
+partial$help[1] <- NA
+foundry_diagnose(design, partial, "help", group_by = sector, data = tasks)
+response <- foundry_nonresponse(design, partial, "help", adjust_by = character())
+response$cells
+response$summary
+stopifnot(response$summary$absent == 2, response$summary$unresolved == 1,
+          response$summary$completed == 57)
+```
+
+The first diagnostic row covers all sampled tasks. Supplying the full
+frame also reveals groups with no sampled rows. Effective size describes
+unequal weights only. An unsampled group needs more information even
+if the overall sample looks large.
+
+For a binary outcome, `lower` assigns every missing answer zero and
+`upper` assigns every missing answer one. For a numeric score supply
+known limits such as `bounds = c(1, 5)`. The range describes the weighted
+sample and excludes uncertainty about which units were drawn.
+
+Using `character()` requests adjustment within the original strata.
+Additional pre-review columns in `adjust_by` split those strata into
+smaller cells. Respondents receive the original weight divided by the
+cell's weighted response rate. This assumes that respondents represent
+missing cases within each cell. It can be misleading if difficult cases
+are systematically left blank. With no respondents in a cell, the
+adjusted mean is unavailable. Keep the per-ID weights private. The
+corrected estimators still require a complete review.
+
 ## Check coverage and accuracy by sector
 
 To simulate a completed review, use the known task prefix. For real data
@@ -197,3 +235,58 @@ trusted source.
 ```sh
 Rscript reproduce.R /path/to/trusted-study.rds
 ```
+
+## Sample whole employers
+
+Suppose task descriptions arrive in employer files. Opening a file is
+expensive, but reviewing the rest of that employer's tasks is cheap.
+Here 30 employers contribute two or six tasks each. The target is a
+share of tasks. Each sampled employer contributes all of its tasks.
+
+```{r clusters}
+frame <- demo$tasks
+frame$sector <- rep(c("A", "B"), c(80, 40))
+frame$employer <- rep(1:30, rep(c(2, 6), 15))
+frame$office <- rep(0:1, 60)
+draw <- foundry_gold_design(frame, n = 15, cluster = employer, strata = sector,
+                            allocation = c(A = 9, B = 6), seed = 23)
+draw$record[c("stratum", "clusters", "drawn", "population", "selected", "probability")]
+reviews <- draw$sample
+reviews$help <- startsWith(reviews$text, "Summarize")
+foundry_diagnose(draw, reviews, "help")
+```
+
+Each A employer has probability 9/20 of selection, and each B employer
+6/10. Every task inherits its employer's probability. The realized
+number of tasks can change across draws. Keep the population denominator
+at 120 when correcting the prediction mean.
+
+```{r cluster-estimate, eval=requireNamespace("survey", quietly = TRUE)}
+avg <- foundry_estimate(demo$a, reviews, method = "difference")
+avg[c("estimate", "std.error", "conf.low", "conf.high")]
+slopes <- foundry_regress(demo$a, reviews, frame, help ~ office,
+                           method = "difference", design = draw)
+confint(slopes)
+paired <- foundry_compare(a = demo$a, b = demo$b, human = reviews,
+                          design = draw, weighted = TRUE, boot = 0)
+paired$pairs[c("accuracy_diff", "std.error", "lower", "upper")]
+study <- foundry_study(demo$book, demo$a, draw, reviews, estimate = slopes)
+stopifnot(foundry_validate_study(study))
+```
+
+The variance calculation aggregates contributions by employer within
+each stratum. The t reference distribution uses 13 degrees of freedom
+here, from 15 employers in two strata. The intervals are approximate.
+In particular, reviewing more tasks at the same employers cannot create
+more independent draws. Sample at least two employers per non-census
+stratum. A second stage of sampling within employers would require
+different weights and variance calculations. Row-based plans assume
+individual sampling and cannot be applied to this design.
+
+In 500 simulated draws from this list, nominal 95% intervals for the
+office slope covered the actual slope in 91.6% of draws with the t
+critical value and 88.8% with a normal critical value. With 16 employers
+from A and eight from B, coverage was 96.0% and 95.0% respectively.
+The Monte Carlo standard errors for the two t results were 1.2 and
+0.9 percentage points. These results depend on this frame and draw.
+See `maintainer/simulation-1.7.R` in the source repository.

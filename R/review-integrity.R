@@ -105,6 +105,12 @@ review_check <- function(human, id, ann = NULL) {
     review_verify(record, review_hash(human[[id]]), ann)
     strata <- record$strata[[1]]
     membership <- attr(record, "membership")
+    psu <- record[["cluster"]][1]
+    if (!is.null(psu) && psu %in% names(human) &&
+          !identical(unname(as.character(human[[psu]])),
+                     unname(attr(record, "psu")[as.character(human[[id]])]))) {
+      cli::cli_abort("Review cluster membership has changed.")
+    }
     if (!is.null(membership) && strata %in% names(human)) {
       expected <- record$stratum[unname(membership[as.character(human[[id]])])]
       if (!identical(unname(as.character(human[[strata]])), expected)) {

@@ -2,18 +2,19 @@
 % Please edit documentation in R/regression.R
 \name{foundry_regress}
 \alias{foundry_regress}
-\title{Fit a corrected linear regression using a random review}
+\title{Fit a corrected linear regression using a probability sample}
 \usage{
 foundry_regress(
   ann,
   human,
   data,
   formula,
-  method = c("ppi_plusplus", "ppi"),
+  method = c("ppi_plusplus", "ppi", "difference"),
   collapse = c("majority", "mean", "unanimous"),
   positive = NULL,
   threshold = 0.8,
-  conf = 0.95
+  conf = 0.95,
+  design = NULL
 )
 }
 \arguments{
@@ -30,7 +31,8 @@ the right. Keep an intercept. Arithmetic, interactions, \code{I()}, \code{log()}
 \code{log1p()} and \code{sqrt()} are supported. Factors use treatment coding with
 the first level as reference. Encode other transformations beforehand.}
 
-\item{method}{Estimate the prediction weight or fix it at one.}
+\item{method}{Estimate the prediction weight, fix it at one or use a
+finite-population difference estimator.}
 
 \item{collapse}{Use the unique modal label, the mean of observed numeric
 ratings or indicators, or require unanimity across all planned ratings.
@@ -42,6 +44,9 @@ Logical labels always target \code{TRUE}. Numeric labels retain their scale.}
 \item{threshold}{Stability threshold, as in \code{\link[=foundry_consensus]{foundry_consensus()}}.}
 
 \item{conf}{Confidence level strictly between zero and one.}
+
+\item{design}{Optional original \code{\link[=foundry_gold_design]{foundry_gold_design()}} to verify against
+the design retained on the human labels.}
 }
 \value{
 A private \code{foundry_regression}. \code{generics::tidy()} and \code{summary()}
@@ -57,9 +62,21 @@ intervals even when the regression succeeds.
 Estimate associations, including linear probability models for binary
 outcomes. The optional ipd package fits OLS with a fixed (PPI) or learned
 (PPI++) prediction weight. Use an independent simple random review and
-a predictor fixed before review. Clustering and selection are unsupported.
-Each partition must have full rank and more rows than coefficients.
-The corrected intervals are pointwise normal approximations.
+a predictor fixed before review for these methods. Each PPI partition
+must have full rank and more rows than coefficients.
+PPI intervals are pointwise normal approximations.
+}
+\details{
+For \code{method = "difference"}, target the OLS projection of the human
+outcomes on the whole fixed frame. Add the estimated total of the
+rows of \eqn{X (X'X)^{-1}} multiplied by the reviewed prediction errors
+to the model-only coefficients. The optional survey package computes
+their joint design covariance under simple, stratified or one-stage
+cluster sampling without replacement. The full frame must have full
+rank. Human-only coefficients use the same known population matrix.
+Cluster intervals use a t critical value with the number of drawn
+clusters minus one per stratum, excluding fully sampled strata.
+Other intervals use normal critical values.
 }
 \examples{
 if (requireNamespace("ipd", quietly = TRUE) && utils::packageVersion("ipd") >= "0.4.1") {

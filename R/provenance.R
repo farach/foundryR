@@ -62,6 +62,10 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
     # Do not copy the private per-ID membership attribute to aggregate counts.
     counts <- tibble::tibble(stratum = design$stratum, population = design$population,
                              selected = design$selected)
+    if (!is.null(design[["clusters"]])) {
+      counts$clusters <- design$clusters
+      counts$drawn <- design$drawn
+    }
     design <- list(n = design$n[1], design = design$method[1], strata = design$strata[1],
                    design_sha256 = design_hash(design),
                    sample_sha256 = design$sample_sha256[1],
@@ -86,8 +90,11 @@ annotation_provenance <- function(ann, rel, gold, estimate = NULL) {
   cost <- if (complete && !is.null(m$rates)) {
     input * m$rates[["input"]] + output * m$rates[["output"]]
   }
+  projection <- !is.null(inference$record$coefficients) && identical(inference$record$method, "difference")
   structure(list(
-    provenance_version = if (!is.null(inference$record$covariate_sha256)) {
+    provenance_version = if (!is.null(design$counts[["clusters"]]) || projection) {
+      "1.4"
+    } else if (!is.null(inference$record$covariate_sha256)) {
       "1.3"
     } else if (identical(inference$record$method, "difference") ||
                  identical(design$design, "custom stratified")) {
@@ -148,6 +155,11 @@ methods_paragraph <- function(prov, style = c("generic", "apa")) {
   if (!is.null(prov$gold)) {
     text <- paste(text, sprintf("The human review set comprised %d units (%s design).",
                                 prov$gold$n, prov$gold$design))
+    counts <- prov$gold$counts
+    if (!is.null(counts[["clusters"]])) {
+      text <- paste(text, sprintf("We reviewed all rows from %d of %d clusters.",
+                                  sum(counts$drawn), sum(counts$clusters)))
+    }
   }
   if (!is.null(prov$reliability)) text <- paste(text, prov$reliability$text)
   if (!is.null(prov$estimate)) text <- paste(text, estimate_paragraph(prov$estimate))
@@ -198,7 +210,12 @@ estimate_record <- function(estimate, ann, rel) {
       method = estimate$method, model = "ols", outcome = info$outcome, positive = info$positive,
       collapse = info$collapse, threshold = info$threshold, formula = estimate$formula,
       n_labeled = estimate$n_labeled, n_unlabeled = estimate$n_unlabeled,
-      package_versions = list(ipd = info$ipd_version), conf = estimate$conf,
+      package_versions = if (estimate$method == "difference") {
+        list(survey = info$survey_version)
+      } else {
+        list(ipd = info$ipd_version)
+      },
+      conf = estimate$conf,
       covariate_sha256 = info$covariate_sha256,
       coefficients = estimate$coefficients[c("term", "estimate", "std.error", "conf.low", "conf.high")]
     )
@@ -213,7 +230,7 @@ estimate_record <- function(estimate, ann, rel) {
     }
     record <- stats::setNames(lapply(keys, function(key) estimate[[key]]), keys)
     if (identical(record$method, "difference")) {
-      record$formula <- "mean(f) + svymean(Y - f)"
+      record$formula <- "mean(f) + svytotal(Y - f) / N"
       record$model <- "finite population"
       record$package_versions <- list(survey = info$survey_version)
     } else {
@@ -225,7 +242,7 @@ estimate_record <- function(estimate, ann, rel) {
     fit <- estimate
     info <- attr(fit@data_l, "foundry_ipd")
     if (!is.null(info$gold) && any(info$gold$method != "simple random")) {
-      cli::cli_abort("Cannot attribute an unweighted ipd regression to stratified reviews.")
+      cli::cli_abort("Cannot attribute an unweighted ipd regression to stratified or clustered reviews.")
     }
     fields <- info$covariates
     if (is.null(info$partitions) || !identical(info, attr(fit@data_u, "foundry_ipd")) ||

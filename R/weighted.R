@@ -28,14 +28,14 @@ review_ratio <- function(sample, value, keep, conf, missing = FALSE) {
   if (!missing && size > 0) {
     if (is.null(sample$design)) {
       se <- 0
-    } else if (sum(keep) >= 2 && length(unique(value[keep])) > 1L) {
+    } else if (length(unique(sample$psu[keep])) >= 2 && length(unique(value[keep])) > 1L) {
       influence <- numeric(length(w))
       influence[keep] <- (value[keep] - point) / size
       variance <- review_covariance(sample, influence)[1, 1]
       if (is.finite(variance) && variance > 0) se <- sqrt(variance)
     }
   }
-  width <- stats::qnorm((1 - conf) / 2, lower.tail = FALSE) * se
+  width <- review_critical(conf, sample$df) * se
   c(point = point, se = se, low = point - width, high = point + width)
 }
 

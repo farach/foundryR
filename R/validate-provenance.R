@@ -1,6 +1,6 @@
 #' Validate an annotation record against its versioned JSON schema
 #'
-#' Checks the structure, counts and interval ordering of a version 1.1, 1.2 or 1.3
+#' Checks the structure, counts and intervals of a version 1.1 through 1.4
 #' record with the optional jsonvalidate package. The draft-07 schemas
 #' are installed under `system.file("schema", package = "foundryR")`.
 #' This checks internal consistency. Keep the original study data to verify
@@ -34,8 +34,8 @@ foundry_validate_provenance <- function(prov) {
     json <- paste(readLines(prov, encoding = "UTF-8", warn = FALSE), collapse = "\n")
   }
   x <- jsonlite::parse_json(json, simplifyVector = FALSE)
-  if (!is.list(x) || !any(vapply(c("1.1", "1.2", "1.3"), identical, logical(1), x$provenance_version))) {
-    cli::cli_abort("Expected an annotation record with provenance version 1.1, 1.2 or 1.3.")
+  if (!is.list(x) || !any(vapply(c("1.1", "1.2", "1.3", "1.4"), identical, logical(1), x$provenance_version))) {
+    cli::cli_abort("Expected an annotation record with provenance version 1.1 through 1.4.")
   }
   file <- paste0("provenance-", x$provenance_version, ".json")
   schema <- system.file("schema", file, package = "foundryR", mustWork = TRUE)
@@ -54,6 +54,7 @@ foundry_validate_provenance <- function(prov) {
     cli::cli_abort("Inconsistent usage counts.")
   }
   g <- x$gold
+  df <- Inf
   if (!is.null(g)) {
     missing <- is.null(g$counts) || is.null(g$design_sha256) || is.null(g$sample_sha256)
     if (g$n > n || (g$design != "unspecified" && missing)) {
@@ -64,6 +65,21 @@ foundry_validate_provenance <- function(prov) {
       selected <- vapply(g$counts, function(z) z$selected, numeric(1))
       if (sum(sizes) != n || sum(selected) != g$n || any(selected > sizes)) {
         cli::cli_abort("Inconsistent stratum counts.")
+      }
+      if (grepl("cluster", g$design)) {
+        count <- function(key) vapply(g$counts, function(z) z[[key]] %||% NA_real_, numeric(1))
+        total <- count("clusters")
+        draw <- count("drawn")
+        invalid <- total > sizes | draw > selected | draw > total | total - draw > sizes - selected |
+          (draw == total) != (selected == sizes) | (draw == 0) != (selected == 0)
+        if (anyNA(c(total, draw)) || any(invalid)) {
+          cli::cli_abort("Inconsistent cluster counts.")
+        }
+        sizes <- total
+        selected <- draw
+        df <- cluster_df(list(clusters = total, drawn = draw))
+      } else if (any(vapply(g$counts, function(z) !is.null(z$clusters) || !is.null(z$drawn), logical(1)))) {
+        cli::cli_abort("Unexpected cluster counts.")
       }
     }
   }
@@ -82,14 +98,21 @@ foundry_validate_provenance <- function(prov) {
     }
   }
   e <- x$estimate
-  if (!is.null(e$coefficients) && !is.null(g) && grepl("stratified", g$design)) {
+  complex <- !is.null(g) && grepl("stratified|cluster", g$design)
+  difference <- identical(e$method, "difference")
+  if (!is.null(e$coefficients) && complex && !difference) {
     cli::cli_abort("Unweighted regression records cannot use stratified reviews.")
   }
   if (!is.null(e$coefficients)) {
     column <- function(key) vapply(e$coefficients, `[[`, numeric(1), key)
     terms <- vapply(e$coefficients, `[[`, character(1), "term")
+    if (difference && (x$provenance_version != "1.4" || is.null(g$counts) ||
+                         any(selected == 0 | (selected < 2 & selected < sizes)) ||
+                         any((e$n_unlabeled == 0) != (column("std.error") == 0)))) {
+      cli::cli_abort("Inconsistent finite-population regression.")
+    }
     check_coefficients(column("estimate"), column("std.error"), column("conf.low"),
-                       column("conf.high"), terms, e$conf)
+                       column("conf.high"), terms, e$conf, df)
     if (is.null(e$covariate_sha256)) external_terms(e$formula, terms)
   }
   if (!is.null(e$n_labeled) && (e$n_labeled + e$n_unlabeled != n || !identical(e$n_labeled, g$n))) {
@@ -97,7 +120,7 @@ foundry_validate_provenance <- function(prov) {
   }
   if (!is.null(e$estimate) && (e$conf.low > e$estimate || e$conf.high < e$estimate ||
                                  e$n_used != n || e$n_incomplete > n || (e$n_unstable %||% 0) > n ||
-                                 (grepl("stratified", g$design) && e$method != "difference"))) {
+                                 (complex && !difference))) {
     cli::cli_abort("Inconsistent estimate or interval.")
   }
   if (identical(e$method, "difference") && !is.null(e$estimate)) {

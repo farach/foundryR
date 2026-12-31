@@ -155,12 +155,15 @@ measurement_data <- function(ann, human, outcome, collapse, positive, threshold,
 #'   counts all units and `n_incomplete` counts units missing ratings.
 #'   For `"difference"` the model mean is fixed and `model_se` is zero.
 #' @details For `method = "difference"` the target is the mean in the
-#'   annotated finite population. Add its fixed prediction mean to the
-#'   review-weighted mean of Y minus f. The optional survey package
-#'   estimates standard errors under stratified or simple random sampling
+#'   annotated finite population. Add the design-weighted total of Y minus f
+#'   divided by population size to the fixed prediction mean. The optional
+#'   survey package estimates standard errors under simple random,
+#'   stratified or one-stage cluster sampling
 #'   without replacement, with finite population corrections. The interval
-#'   uses a normal critical value. Each non-census stratum needs at least
-#'   two reviews. Use a prespecified predictor independent of the review
+#'   uses a normal critical value, or a t critical value for clusters
+#'   with degrees of freedom equal to sampled clusters minus strata,
+#'   counting only non-census strata. Each non-census stratum needs at least
+#'   two reviews (two clusters for cluster samples). Use a predictor fixed before
 #'   selection. Only a full census warrants a zero-width interval.
 #'   See [foundry_review_weights()] and [foundry_plan()].
 #' @references Angelopoulos, Duchi and Zrnic (2023). PPI++: Efficient
@@ -217,7 +220,7 @@ foundry_estimate <- function(ann, human, outcome = NULL,
     }
     if (any(design$method != "simple random")) {
       cli::cli_abort(c(
-        "Unweighted inference does not support a stratified design.",
+        "Unweighted inference does not support a stratified design or a cluster sample.",
         "i" = "For a fixed population use {.code method = 'difference'} with a recorded design."
       ))
     }

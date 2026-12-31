@@ -42,7 +42,8 @@ review. The default is descriptive. With weighting, accuracy, kappa
 and class rates describe reviewed cases with resolved predictions.
 Raw counts remain alongside estimated population totals. The optional
 survey package provides linearized ratio standard errors. Pointwise
-normal limits are omitted for missing reviews or insufficient variation
+limits use a t critical value for cluster samples and a normal critical
+value otherwise. They are omitted for missing reviews or insufficient variation
 outside a census. No adjustment is made for nonresponse. \code{npv} is
 negative predictive value. Alpha still describes all replicate ratings.}
 }
@@ -59,7 +60,8 @@ is made for multiple comparisons. See \code{interval_note} when limits
 are missing. With \code{weighted = FALSE}, paired intervals require
 independent simple random reviews and variation in paired differences.
 With \code{weighted = TRUE}, paired accuracy uses a design-weighted mean
-difference and linearized normal interval on jointly resolved cases.
+difference and linearized interval on jointly resolved cases. Cluster
+designs use a t critical value as in \code{\link[=foundry_estimate]{foundry_estimate()}}.
 Bootstrap settings still apply to alpha. Costs cover the full frame.
 }
 \description{

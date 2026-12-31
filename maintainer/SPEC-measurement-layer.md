@@ -34,6 +34,9 @@ earlier limits. Push the tested branch only.
   clusters and unsupported designs. Use cluster totals and known population
   denominators for difference means, domains, contrasts and regression.
   Respect clustering in design-weighted validation and paired comparisons.
+  For clustered analyses use t critical values based on the number of
+  sampled clusters minus strata, excluding census strata. Compare observed
+  coverage against normal intervals and document small-sample limitations.
   Cover census, singleton, unequal-size, sparse and reordered cases.
 
 ### D. Incomplete reviews
