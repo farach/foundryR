@@ -1,5 +1,55 @@
 # foundryR Measurement Layer: Implementation Specification
 
+## 1.7.0 amendment — inference under complex review designs
+
+Branch from 1.6.0 at `dfedc19` on `feature/measurement-1.7.0`. Preserve
+earlier branches and the frozen main release. Supersede conflicting
+earlier limits. Push the tested branch only.
+
+### A. Regression integrity and diagnostics
+
+- Reproduce both attribution failures first. Check external formulas against
+  fitted columns, estimates, standard errors and intervals. Check consistency
+  again on JSON import without evaluating saved formulas. Only private replay
+  verifies analytical results against their source data.
+- Add `foundry_diagnose()` for overall and group review counts, missing
+  outcomes, class sparsity, effective sample sizes from weights, independent
+  sampling units, extreme weights and practical next steps. Preserve failed
+  simulations by cause and report coverage among usable fits.
+
+### B. Fixed-population regression
+
+- Support `foundry_regress(method = "difference", design = ...)` with
+  known full-frame covariates and a probability sample. Correct full-frame
+  OLS coefficients using design-weighted residual totals and propagate their
+  joint sampling covariance, including finite population corrections.
+  Retain simple random PPI/PPI++ defaults. Report associations only.
+
+### C. One-stage clusters
+
+- Draw whole clusters without replacement within optional strata. The
+  requested n and allocation count clusters. Review every selected row.
+  Bind IDs, strata and clusters privately through review exchange. Report
+  both counts and return per-row inclusion probabilities. Reject crossed
+  clusters and unsupported designs. Use cluster totals and known population
+  denominators for difference means, domains, contrasts and regression.
+  Respect clustering in design-weighted validation and paired comparisons.
+  Cover census, singleton, unequal-size, sparse and reordered cases.
+
+### D. Incomplete reviews
+
+- Add `foundry_nonresponse()` for response by adjustment cell, absent
+  rows versus missing labels, bounded outcome sensitivity and explicit
+  response-cell reweighting with overlap checks. Distinguish sensitivity
+  ranges from sampling intervals. Never silently remove reviews or claim
+  the adjusted weights alone give valid standard errors.
+
+Exercise private replay, aggregate export and provenance without exposing
+cluster IDs. Compare to independent calculations. Run simulations, tests,
+examples, vignettes, package checks and branch CI. Update guides and NEWS.
+Nonlinear fits, multistage and adaptive designs, publication and deployment
+remain separate projects.
+
 ## 1.6.0 amendment — regression, contrasts and stratified studies
 
 Start from 1.5.0 at `652aece` on `feature/measurement-1.6.0`. Preserve the

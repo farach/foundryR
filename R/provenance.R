@@ -240,6 +240,7 @@ estimate_record <- function(estimate, ann, rel) {
           !identical(all.vars(fit@formula[[2]]), c("Y", "f"))) {
       cli::cli_abort("Register regression covariates with {.fn foundry_to_ipd} using {.arg data} before fitting.")
     }
+    check_external_fit(fit)
     record <- list(
       method = fit@method, model = fit@model, outcome = info$outcome,
       positive = info$positive, collapse = info$collapse, threshold = info$threshold,

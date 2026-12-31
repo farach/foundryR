@@ -36,3 +36,27 @@ test_that("an edited external predictor is detected on either partition", {
   changed@data_l$office[1] <- 1 - changed@data_l$office[1]
   expect_error(foundry_provenance(s$ann, estimate = changed), "covariate")
 })
+
+test_that("external regression records agree with the fitted design and coefficients", {
+  skip_if_not_installed("ipd", "0.4.1")
+  s <- readRDS(system.file("extdata", "inference.rds", package = "foundryR"))
+  f <- s$features
+  f$hours <- 1 + seq_len(nrow(f)) %% 20
+  d <- foundry_to_ipd(s$ann, s$human, data = f)
+  fit <- function(form) {
+    ipd::ipd(form, method = "ppi_plusplus", model = "ols", data = d, label = "set_label")
+  }
+  bad <- fit(Y - f ~ office * log(hours))
+  expect_error(foundry_provenance(s$ann, estimate = bad), "foundry_regress")
+  good <- fit(Y - f ~ office + hours)
+  p <- foundry_provenance(s$ann, estimate = good)
+  good@coefficients[2] <- good@coefficients[2] + 1
+  expect_error(foundry_provenance(s$ann, estimate = good), "coefficient")
+  skip_if_not_installed("jsonvalidate", "1.5.0")
+  expect_true(foundry_validate_provenance(p))
+  changed <- p
+  changed$estimate$coefficients$estimate[2] <- good@coefficients[2]
+  expect_error(foundry_validate_provenance(changed), "coefficient")
+  p$estimate$formula <- "Y - f ~ office * log(hours)"
+  expect_error(foundry_validate_provenance(p), "formula")
+})

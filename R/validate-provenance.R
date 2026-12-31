@@ -85,10 +85,12 @@ foundry_validate_provenance <- function(prov) {
   if (!is.null(e$coefficients) && !is.null(g) && grepl("stratified", g$design)) {
     cli::cli_abort("Unweighted regression records cannot use stratified reviews.")
   }
-  for (term in e$coefficients) {
-    if (term$std.error < 0 || term$conf.low > term$conf.high) {
-      cli::cli_abort("Inconsistent coefficient interval or standard error.")
-    }
+  if (!is.null(e$coefficients)) {
+    column <- function(key) vapply(e$coefficients, `[[`, numeric(1), key)
+    terms <- vapply(e$coefficients, `[[`, character(1), "term")
+    check_coefficients(column("estimate"), column("std.error"), column("conf.low"),
+                       column("conf.high"), terms, e$conf)
+    if (is.null(e$covariate_sha256)) external_terms(e$formula, terms)
   }
   if (!is.null(e$n_labeled) && (e$n_labeled + e$n_unlabeled != n || !identical(e$n_labeled, g$n))) {
     cli::cli_abort("Inconsistent estimate counts.")
